@@ -4,6 +4,7 @@ import { useState } from "react";
 interface CreatePostProps {
   username: string;
   onClose: () => void;
+  onSuccess: () => void;
   blocYear?: string[];
   categories?: string[];
 }
@@ -11,6 +12,7 @@ interface CreatePostProps {
 export default function CreatePost({
   username,
   onClose,
+  onSuccess,
   blocYear = ['BA1', 'BA2', 'BA3', 'MA1', 'MA2','Tous les élèves'],
   categories = ['Vie étudiante', 'Infrastructure', 'Vie académique', 'Événements'],
 }: CreatePostProps) {
@@ -18,18 +20,41 @@ export default function CreatePost({
   const [targetYear, setTargetYear] = useState(blocYear[0]);
   const [category, setCategory] = useState(categories[0]);
   const [content, setContent] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [similaires, setSimilaires] = useState<any[]>([]);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function envoyer(forcer: boolean) {
+    setErreur(null);
 
-    await fetch("/api/idees", {
+    const res = await fetch(`/api/idees?forcer=${forcer}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ titre :title, anneeConcernee :targetYear,categorie : category, description : content }),
+      body: JSON.stringify({
+        titre: title,
+        anneeConcernee: targetYear,
+        categorie: category,
+        description: content,
+      }),
     });
 
-    onClose();
+    if (res.status === 409) {
+      setSimilaires(await res.json());
+      return;
+    }
+
+    if (!res.ok) {
+      setErreur("Une erreur est survenue, l'idée n'a pas été enregistrée.");
+      return;
+    }
+
+    onSuccess();
   }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    envoyer(false);
+  }
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="w-full max-w-xl bg-white rounded-2xl border border-[#d5d7d8] shadow-xl overflow-hidden text-slate-900 my-auto">
@@ -58,6 +83,30 @@ export default function CreatePost({
             </svg>
           </button>
         </div>
+
+        {erreur && (
+            <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+              {erreur}
+            </div>
+        )}
+
+        {similaires.length > 0 && (
+            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-900 space-y-2">
+              <p className="font-semibold">Des idées similaires existent déjà :</p>
+              <ul className="list-disc pl-5">
+                {similaires.map((s, i) => (
+                    <li key={i}>{s.titre}</li>
+                ))}
+              </ul>
+              <button
+                  type="button"
+                  onClick={() => envoyer(true)}
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg cursor-pointer"
+              >
+                Publier quand même
+              </button>
+            </div>
+        )}
 
         {/* Corps du formulaire */}
         <form id="create-post-form" onSubmit={handleSubmit} className="p-6 space-y-5">

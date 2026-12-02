@@ -26,11 +26,16 @@ export default function Home() {
   const [showProfile, setShowProfile] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [idees, setIdees] = useState<Idee[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
+  function chargerIdees() {
     fetch("/api/idees")
         .then((res) => res.json())
         .then(setIdees);
+  }
+
+  useEffect(() => {
+    chargerIdees();
   }, []);
 
   return (
@@ -45,6 +50,11 @@ export default function Home() {
       />
 
       <main className="min-h-screen bg-[#F8FAFC] p-6 space-y-6 max-w-7xl mx-auto">
+        {message && (
+            <div className="p-3.5 bg-green-50 border border-green-200 rounded-xl text-sm font-semibold text-green-800">
+              {message}
+            </div>
+        )}
         {idees.map((idee) => (
             <PostContainer
                 key={idee.id}
@@ -97,6 +107,12 @@ export default function Home() {
             <CreatePost
                 username="usertest"
                 onClose={() => setShowCreate(false)}
+                onSuccess={() => {
+                  setShowCreate(false);
+                  setMessage("Ton idée a été publiée !");
+                  chargerIdees();
+                  setTimeout(() => setMessage(null), 4000);
+                }}
             />
         )}
         {showDelete && <DeletePost />}
