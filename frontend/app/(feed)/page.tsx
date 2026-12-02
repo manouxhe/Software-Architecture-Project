@@ -1,17 +1,37 @@
 'use client';
 
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import PostContainer from "@/components/PostContainer";
 import CreatePost from "@/components/CreatePost";
 import DeletePost from "@/components/DeletePost";
 import ProfilePage from "@/components/Profile";
 
+
+type Idee = {
+  id: number;
+  titre: string;
+  description: string | null;
+  categorie: string | null;
+  anneeConcernee: string | null;
+  dateCreation: string;
+  scoreUp: number;
+  scoreDown: number;
+  auteur: { email: string };
+};
+
 export default function Home() {
   const [showCreate, setShowCreate] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [idees, setIdees] = useState<Idee[]>([]);
+
+  useEffect(() => {
+    fetch("/api/idees")
+        .then((res) => res.json())
+        .then(setIdees);
+  }, []);
 
   return (
     <>
@@ -25,15 +45,18 @@ export default function Home() {
       />
 
       <main className="min-h-screen bg-[#F8FAFC] p-6 space-y-6 max-w-7xl mx-auto">
-        <PostContainer
-          username="usertest"
-          pubdate="il y a 3j"
-          academicyear="BA2"
-          pubtag="Student life"
-          pubtitle="Première pub sur notre site!"
-          pubcontent="Bonjour à tous, voici la première publication sur notre site, n'hésitez pas à donner votre avis et à éventuellement corriger si c'est nécessaire."
-          initialVotes={142}
-        />
+        {idees.map((idee) => (
+            <PostContainer
+                key={idee.id}
+                username={idee.auteur.email}
+                pubdate={new Date(idee.dateCreation).toLocaleDateString("fr-BE")}
+                academicyear={idee.anneeConcernee ?? "Tous"}
+                pubtag={idee.categorie ?? "Sans catégorie"}
+                pubtitle={idee.titre}
+                pubcontent={idee.description ?? ""}
+                initialVotes={idee.scoreUp - idee.scoreDown}
+            />
+        ))}
 
         {/* Boutons de test en bas */}
         <div className="flex flex-wrap items-center gap-3 pt-4">
@@ -70,7 +93,12 @@ export default function Home() {
         )}
 
         {/* Affichage conditionnel des modales */}
-        {showCreate && <CreatePost username="usertest" />}
+        {showCreate && (
+            <CreatePost
+                username="usertest"
+                onClose={() => setShowCreate(false)}
+            />
+        )}
         {showDelete && <DeletePost />}
 
         {/* Bouton temporaire au-dessus de l'overlay pour refermer les modales */}

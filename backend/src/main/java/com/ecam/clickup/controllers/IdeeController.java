@@ -21,6 +21,10 @@ public class IdeeController {
         this.ideeService = ideeService;
     }
 
+    @GetMapping
+    public List<Idee> getAll() {
+        return ideeService.findAll();
+    }
     @PostMapping        // Création, méthode HTTP POST
     public Idee creation(@Valid @RequestBody Idee idee,
                          @RequestParam(defaultValue = "false") boolean forcer) {   // NOUVEAU

@@ -114,4 +114,8 @@ public class IdeeService {
     private void supprimerIdee(Idee idee){
         ideeRepository.delete(idee);
     }
+
+    public List<Idee> findAll() {
+        return ideeRepository.findAll();
+    }
 }

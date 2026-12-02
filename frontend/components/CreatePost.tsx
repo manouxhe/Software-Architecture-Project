@@ -1,16 +1,35 @@
 'use client';
+import { useState } from "react";
 
 interface CreatePostProps {
   username: string;
+  onClose: () => void;
   blocYear?: string[];
   categories?: string[];
 }
 
 export default function CreatePost({
   username,
-  blocYear = ['BA1', 'BA2', 'BA3', 'MA1', 'MA2'],
+  onClose,
+  blocYear = ['BA1', 'BA2', 'BA3', 'MA1', 'MA2','Tous les élèves'],
   categories = ['Vie étudiante', 'Infrastructure', 'Vie académique', 'Événements'],
 }: CreatePostProps) {
+  const [title, setTitle] = useState("");
+  const [targetYear, setTargetYear] = useState(blocYear[0]);
+  const [category, setCategory] = useState(categories[0]);
+  const [content, setContent] = useState("");
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+
+    await fetch("/api/idees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ titre :title, anneeConcernee :targetYear,categorie : category, description : content }),
+    });
+
+    onClose();
+  }
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="w-full max-w-xl bg-white rounded-2xl border border-[#d5d7d8] shadow-xl overflow-hidden text-slate-900 my-auto">
@@ -30,6 +49,7 @@ export default function CreatePost({
 
           <button
             type="button"
+            onClick={onClose}
             aria-label="Fermer"
             className="w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
           >
@@ -40,7 +60,7 @@ export default function CreatePost({
         </div>
 
         {/* Corps du formulaire */}
-        <form className="p-6 space-y-5">
+        <form id="create-post-form" onSubmit={handleSubmit} className="p-6 space-y-5">
           
           {/* Titre de l'idée */}
           <div>
@@ -50,6 +70,8 @@ export default function CreatePost({
             <input
               id="post-title"
               type="text"
+              value = {title}
+              onChange={(e) => setTitle(e.target.value)}
               placeholder="Ajouter des prises électriques dans les salles de TP informatique"
               className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent"
             />
@@ -63,6 +85,8 @@ export default function CreatePost({
               </label>
               <select
                 id="year-select"
+                value = {targetYear}
+                onChange={(e) => setTargetYear(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent cursor-pointer"
               >
                 {blocYear.map((blocy, index) => (
@@ -79,6 +103,8 @@ export default function CreatePost({
               </label>
               <select
                 id="category-select"
+                value = {category}
+                onChange={(e)=>setCategory(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent cursor-pointer"
               >
                 {categories.map((category, index) => (
@@ -104,13 +130,15 @@ export default function CreatePost({
             <div className="relative">
               <textarea
                 id="post-content"
+                value = {content}
+                onChange={(e) =>setContent(e.target.value)}
                 rows={4}
                 maxLength={500}
                 placeholder="Décrivez votre proposition en détail..."
                 className="w-full px-3.5 py-2.5 pb-8 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent resize-y"
               />
               <span className="absolute bottom-2.5 right-3 text-[11px] font-semibold text-[#253e84] bg-[#EEF2FF] px-2 py-0.5 rounded-md pointer-events-none">
-                0 / 500 caractères
+                {content.length} / 500 caractères
               </span>
             </div>
           </div>
@@ -143,17 +171,20 @@ export default function CreatePost({
 
         </form>
 
+
         {/* Pied de la modale avec boutons */}
         <div className="px-6 py-4 bg-[#F8FAFC] border-t border-slate-200/80 flex items-center justify-end gap-3">
           <button
             type="button"
+            onClick={onClose}
             className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-[#d5d7d8] rounded-xl transition-colors cursor-pointer"
           >
             Annuler
           </button>
 
           <button
-            type="button"
+            type="submit"
+            form="create-post-form"
             className="px-5 py-2.5 text-sm font-semibold text-white bg-[#253e84] hover:bg-[#1d3169] rounded-xl transition-colors flex items-center gap-2 cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
