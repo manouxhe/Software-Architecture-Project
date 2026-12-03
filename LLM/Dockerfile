@@ -1,16 +1,23 @@
+
 FROM node:20-alpine
 
-WORKDIR /app
+# 1. Installer et compiler Profanity Checker
+WORKDIR /app/profanity-checker-fr-main/profanity-checker-fr-main
 
-# Installation des dépendances (express, groq-sdk, tsx)
-COPY package*.json ./
+COPY profanity-checker-fr-main/profanity-checker-fr-main/package*.json ./
 RUN npm install
 
-COPY . .
+COPY profanity-checker-fr-main/profanity-checker-fr-main/ ./
+RUN npm run build
 
-# Ouverture du port 3001
+# 2. Installer le service LLM
+WORKDIR /app/LLM
+
+COPY LLM/package*.json ./
+RUN npm install
+
+COPY LLM/ ./
+
 EXPOSE 3001
 
-# Lancement du serveur Express 
 CMD ["npx", "tsx", "server.ts"]
-

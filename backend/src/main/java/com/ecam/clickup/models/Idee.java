@@ -3,8 +3,6 @@ package com.ecam.clickup.models;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-
-
 @Entity
 public class Idee {
     @Id

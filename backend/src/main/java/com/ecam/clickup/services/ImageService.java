@@ -1,0 +1,78 @@
+
+package com.ecam.clickup.services;
+
+import com.ecam.clickup.models.Image;
+import com.ecam.clickup.models.Idee;
+import com.ecam.clickup.repositories.ImageRepository;
+import com.ecam.clickup.repositories.IdeeRepository;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.UUID;
+
+@Service
+public class ImageService {
+
+    private final ImageRepository imageRepository;
+    private final IdeeRepository ideeRepository;
+
+    @Value("${app.upload.dir}")
+    private String uploadDir;
+
+    public ImageService(ImageRepository imageRepository,
+                        IdeeRepository ideeRepository) {
+        this.imageRepository = imageRepository;
+        this.ideeRepository = ideeRepository;
+    }
+
+    public Image sauvegarderImage(MultipartFile fichier, Long ideeId)
+            throws IOException {
+
+        // Vérifier que le fichier existe
+        if (fichier == null || fichier.isEmpty()) {
+            throw new IllegalArgumentException("Le fichier est vide.");
+        }
+
+        // Vérifier qu'il s'agit bien d'une image
+        if (fichier.getContentType() == null ||
+                !fichier.getContentType().startsWith("image/")) {
+            throw new IllegalArgumentException("Le fichier doit être une image.");
+        }
+
+        // Vérifier que l'idée existe
+        Idee idee = ideeRepository.findById(ideeId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Idée introuvable."));
+
+        // Créer le dossier s'il n'existe pas
+        Path dossier = Paths.get(uploadDir);
+        Files.createDirectories(dossier);
+
+        // Générer un nom de fichier unique
+        String nomOriginal = fichier.getOriginalFilename();
+        String extension = "";
+
+        if (nomOriginal != null && nomOriginal.contains(".")) {
+            extension = nomOriginal.substring(nomOriginal.lastIndexOf("."));
+        }
+
+        String nomFichier = UUID.randomUUID() + extension;
+
+        // Enregistrer le fichier sur le disque
+        Path destination = dossier.resolve(nomFichier);
+        fichier.transferTo(destination);
+
+        // Enregistrer les informations dans SQLite
+        Image image = new Image();
+        image.setCheminFichier(nomFichier);
+        image.setIdee(idee);
+
+        return imageRepository.save(image);
+    }
+}
