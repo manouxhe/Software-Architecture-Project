@@ -43,7 +43,8 @@ export default function CreatePost({
     }
 
     if (!res.ok) {
-      setErreur("Une erreur est survenue, l'idée n'a pas été enregistrée.");
+      const message = await res.text();
+      setErreur(message || "Une erreur est survenue, l'idée n'a pas été enregistrée.");
       return;
     }
 
