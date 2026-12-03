@@ -1,9 +1,15 @@
 import Groq from "groq-sdk";                    // Import the Groq library (have to install it !!!)
+import { GoogleGenAI } from "@google/genai";    // have to install
 import { verifierContexte } from "./cours.js";
 
 // Use the API key and choose the model
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-const MODELE = "openai/gpt-oss-20b";
+const MODELE_GROQ = "openai/gpt-oss-20b";
+
+const gemini = new GoogleGenAI(
+  process.env.GEMINI_API_KEY ? { apiKey: process.env.GEMINI_API_KEY } : {}
+);
+const MODELE_GEMINI = "gemini-3.5-flash-lite";
 
 //C'est la ou on donne le Prompt a la LLM
 const SYSTEM_PROMPT = `
@@ -79,44 +85,72 @@ function normaliserAnnee(annee?: string | null): string | null {
   return n === "1" ? "1er année" : `${n}eme année`;
 }
 
+// Fonction dédiée à l'appel Groq
+async function appelerGroq(texte: string): Promise<ResultatAnalyse> {
+  const reponse = await groq.chat.completions.create({
+    model: MODELE_GROQ,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: `<texte>${texte}</texte>` },
+    ],
+    temperature: 0.1,
+    max_completion_tokens: 500,
+    reasoning_effort: "low",
+    response_format: { type: "json_object" },
+  });
+  console.log("[Groq] Tokens :", reponse.usage);
+  return JSON.parse(reponse.choices[0]?.message?.content ?? "{}");
+}
+
+// Fonction dédiée au secours Gemini
+async function appelerGemini(texte: string): Promise<ResultatAnalyse> {
+  const reponse = await gemini.models.generateContent({
+    model: MODELE_GEMINI,
+    contents: `<texte>${texte}</texte>`,
+    config: {
+      systemInstruction: SYSTEM_PROMPT,
+      temperature: 0.1,
+      maxOutputTokens: 500,
+      responseMimeType: "application/json",
+    },
+  });
+  console.log("[Gemini Fallback] Tokens :", reponse.usageMetadata);
+  return JSON.parse(reponse.text ?? "{}");
+}
+
 export async function analyserIdee(texte: string): Promise<ResultatAnalyse> {
+  let resultat: ResultatAnalyse;
+
   try {
-    const reponse = await groq.chat.completions.create({
-      model: MODELE,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: `<texte>${texte}</texte>` },
-      ],
-      temperature: 0.1, // permet d avoir des reponses stables
-      max_completion_tokens: 500,
-      reasoning_effort: "low", //plus rapide et consomme moins
-      response_format: { type: "json_object" },
-    });
-    console.log("Tokens :", reponse.usage);
+    // 1. Tentative principale avec Groq
+    resultat = await appelerGroq(texte);
+  } catch (errGroq: unknown) {
+    const msgGroq = errGroq instanceof Error ? errGroq.message : String(errGroq);
+    console.warn(`[Groq indisponible] Bascule vers Gemini (${msgGroq})`);
 
-    const resultat: ResultatAnalyse = JSON.parse(
-      reponse.choices[0]?.message?.content ?? "{}"
-    );
-
-    if (resultat.est_une_idee) {
-      const erreur = verifierContexte({
-        filiere: resultat.filiere ?? null,
-        annee: normaliserAnnee(resultat.annee),
-        cours: resultat.propose_nouveau_cours ? null : (resultat.cours ?? null),
-      });
-      if (erreur) {
-        return { est_une_idee: false, raison: erreur };
-      }
+    try {
+      // 2. Tentative de secours avec Gemini
+      resultat = await appelerGemini(texte);
+    } catch (errGemini: unknown) {
+      const msgGemini = errGemini instanceof Error ? errGemini.message : String(errGemini);
+      console.error("[Erreur totale] Groq et Gemini ont échoué :", msgGemini);
+      return {
+        est_une_idee: null,
+        raison: "Limite atteinte ou service temporairement indisponible, réessaie plus tard",
+      };
     }
-    return resultat;
-  } catch (err: unknown) {
-    // Erreur renvoyée par l'API Groq (avec un code HTTP)
-    if (err instanceof Groq.APIError && err.status === 429) {
-      return { est_une_idee: null, raison: "Limite atteinte, réessaie plus tard" };
-    }
-
-    const message = err instanceof Error ? err.message : String(err);
-    console.error("Erreur :", message);
-    return { est_une_idee: null, raison: "Analyse impossible" };
   }
+  // 3. Vérification commune (quel que soit le LLM utilisé)
+  if (resultat.est_une_idee) {
+    const erreur = verifierContexte({
+      filiere: resultat.filiere ?? null,
+      annee: normaliserAnnee(resultat.annee),
+      cours: resultat.propose_nouveau_cours ? null : (resultat.cours ?? null),
+    });
+    if (erreur) {
+      return { est_une_idee: false, raison: erreur };
+    }
+  }
+
+  return resultat;
 }
