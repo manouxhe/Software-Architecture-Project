@@ -276,7 +276,7 @@ export default function CreatePost({
           {/* Sélection d'une image */}
           <div>
             <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-              TEST IMAGE VISIBLE{" "}
+              Ajouter une image (facultatif)
             </label>
 
             <input
