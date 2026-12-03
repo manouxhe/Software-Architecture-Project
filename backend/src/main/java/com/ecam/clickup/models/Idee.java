@@ -1,7 +1,15 @@
 package com.ecam.clickup.models;
 
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
 @Entity
 public class Idee {
@@ -30,6 +38,8 @@ public class Idee {
     @ManyToOne
     @JoinColumn(name = "auteur_id")
     private Utilisateur auteur;
+    @jakarta.persistence.Transient
+    private String imageUrl;
 
     public Long getId() {
         return id;
@@ -109,6 +119,13 @@ public class Idee {
 
     public void setAuteur(Utilisateur auteur) {
         this.auteur = auteur;
+    }
+    public String getImageUrl() {
+        return imageUrl;
+}
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
 }

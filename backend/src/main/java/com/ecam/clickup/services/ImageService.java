@@ -1,20 +1,20 @@
 
 package com.ecam.clickup.services;
 
-import com.ecam.clickup.models.Image;
-import com.ecam.clickup.models.Idee;
-import com.ecam.clickup.repositories.ImageRepository;
-import com.ecam.clickup.repositories.IdeeRepository;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.ecam.clickup.models.Idee;
+import com.ecam.clickup.models.Image;
+import com.ecam.clickup.repositories.IdeeRepository;
+import com.ecam.clickup.repositories.ImageRepository;
 
 @Service
 public class ImageService {
@@ -75,4 +75,16 @@ public class ImageService {
 
         return imageRepository.save(image);
     }
+    public byte[] recupererImage(Long ideeId) throws IOException {
+
+    Image image = imageRepository.findByIdeeId(ideeId)
+            .stream()
+            .findFirst()
+            .orElseThrow(() ->
+                    new IllegalArgumentException("Image introuvable."));
+
+    Path chemin = Paths.get(uploadDir).resolve(image.getCheminFichier());
+
+    return Files.readAllBytes(chemin);
+}
 }

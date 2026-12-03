@@ -1,12 +1,11 @@
-'use client';
+"use client";
 
-import { useState,useEffect } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import PostContainer from "@/components/PostContainer";
 import CreatePost from "@/components/CreatePost";
 import DeletePost from "@/components/DeletePost";
 import ProfilePage from "@/components/Profile";
-
 
 type Idee = {
   id: number;
@@ -18,6 +17,7 @@ type Idee = {
   scoreUp: number;
   scoreDown: number;
   auteur: { email: string };
+  imageUrl?: string | null;
 };
 
 export default function Home() {
@@ -30,8 +30,8 @@ export default function Home() {
 
   function chargerIdees() {
     fetch("/api/idees")
-        .then((res) => res.json())
-        .then(setIdees);
+      .then((res) => res.json())
+      .then(setIdees);
   }
 
   useEffect(() => {
@@ -51,21 +51,22 @@ export default function Home() {
 
       <main className="min-h-screen bg-[#F8FAFC] p-6 space-y-6 max-w-7xl mx-auto">
         {message && (
-            <div className="p-3.5 bg-green-50 border border-green-200 rounded-xl text-sm font-semibold text-green-800">
-              {message}
-            </div>
+          <div className="p-3.5 bg-green-50 border border-green-200 rounded-xl text-sm font-semibold text-green-800">
+            {message}
+          </div>
         )}
         {idees.map((idee) => (
-            <PostContainer
-                key={idee.id}
-                username={idee.auteur.email}
-                pubdate={new Date(idee.dateCreation).toLocaleDateString("fr-BE")}
-                academicyear={idee.anneeConcernee ?? "Tous"}
-                pubtag={idee.categorie ?? "Sans catégorie"}
-                pubtitle={idee.titre}
-                pubcontent={idee.description ?? ""}
-                initialVotes={idee.scoreUp - idee.scoreDown}
-            />
+          <PostContainer
+            key={idee.id}
+            username={idee.auteur.email}
+            pubdate={new Date(idee.dateCreation).toLocaleDateString("fr-BE")}
+            academicyear={idee.anneeConcernee ?? "Tous"}
+            pubtag={idee.categorie ?? "Sans catégorie"}
+            pubtitle={idee.titre}
+            pubcontent={idee.description ?? ""}
+            initialVotes={idee.scoreUp - idee.scoreDown}
+            imageUrl={idee.imageUrl ?? undefined}
+          />
         ))}
 
         {/* Boutons de test en bas */}
@@ -104,16 +105,16 @@ export default function Home() {
 
         {/* Affichage conditionnel des modales */}
         {showCreate && (
-            <CreatePost
-                username="usertest"
-                onClose={() => setShowCreate(false)}
-                onSuccess={() => {
-                  setShowCreate(false);
-                  setMessage("Ton idée a été publiée !");
-                  chargerIdees();
-                  setTimeout(() => setMessage(null), 4000);
-                }}
-            />
+          <CreatePost
+            username="usertest"
+            onClose={() => setShowCreate(false)}
+            onSuccess={() => {
+              setShowCreate(false);
+              setMessage("Ton idée a été publiée !");
+              chargerIdees();
+              setTimeout(() => setMessage(null), 4000);
+            }}
+          />
         )}
         {showDelete && <DeletePost />}
 

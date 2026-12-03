@@ -1,3 +1,4 @@
+
 package com.ecam.clickup.controllers;
 
 import java.util.List;
@@ -24,27 +25,36 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/idees")
 public class IdeeController {
 
-    private final IdeeService ideeService; // le controller dépend du service
+    private final IdeeService ideeService;
+    private final com.ecam.clickup.repositories.ImageRepository imageRepository;
 
-    public IdeeController(IdeeService ideeService) {
+    public IdeeController(IdeeService ideeService,
+            com.ecam.clickup.repositories.ImageRepository imageRepository) {
         this.ideeService = ideeService;
+        this.imageRepository = imageRepository;
     }
 
     @GetMapping
     public List<Idee> getAll() {
-        return ideeService.findAll();
+     List<Idee> idees = ideeService.findAll();
+
+     for (Idee idee : idees) {
+        if (!imageRepository.findByIdeeId(idee.getId()).isEmpty()) {
+            idee.setImageUrl("/api/images/" + idee.getId());
+        }
     }
 
-    @PostMapping // Création, méthode HTTP POST
+    return idees;
+}
+
+    @PostMapping
     public Idee creation(
             @Valid @RequestBody Idee idee,
-            @RequestParam(defaultValue = "false") boolean forcer) { // NOUVEAU
+            @RequestParam(defaultValue = "false") boolean forcer) {
 
-        return ideeService.creer(idee, forcer); // NOUVEAU
-        // reçoit la requête et transmet au service, qui vérifie les doublons sauf si forcer = true
+        return ideeService.creer(idee, forcer);
     }
 
-    // NOUVEAU : si le service détecte des doublons, on renvoie 409 + la liste au lieu d'une erreur 500
     @ExceptionHandler(IdeesSimilairesException.class)
     public ResponseEntity<List<IdeeSimilaire>> gererDoublons(IdeesSimilairesException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getSimilaires());

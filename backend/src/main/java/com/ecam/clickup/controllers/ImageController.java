@@ -1,14 +1,19 @@
 
 package com.ecam.clickup.controllers;
 
-import com.ecam.clickup.models.Image;
-import com.ecam.clickup.services.ImageService;
+import java.io.IOException;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
+import com.ecam.clickup.models.Image;
+import com.ecam.clickup.services.ImageService;
 
 @RestController
 @RequestMapping("/api/images")
@@ -29,4 +34,14 @@ public class ImageController {
 
         return ResponseEntity.ok(image);
     }
+    @GetMapping("/{ideeId}")
+        public ResponseEntity<byte[]> getImage(@PathVariable Long ideeId)
+                throws IOException {
+
+            byte[] image = imageService.recupererImage(ideeId);
+
+            return ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.IMAGE_JPEG)
+                    .body(image);
+        }
 }
