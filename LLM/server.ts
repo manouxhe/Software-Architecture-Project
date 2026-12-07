@@ -1,15 +1,17 @@
 import express from "express";
-import { analyserIdee } from "./Filter_LLM.js";
+import multer from "multer";
+import { analyserIdee, verifierImage } from "./Filter_LLM.js";
 import { ProfanityChecker } from "profanity-checker-fr";
 
 const app = express();
+const upload = multer({ storage: multer.memoryStorage() }); // Garde l'image
 app.use(express.json());
 
+// Route 1 : Page création d'idée 
 app.post("/analyse", async (req, res) => {
-  const texte = req.body?.texte;
-
-  if (typeof texte !== "string" || texte.trim() === "") {
-    res.status(400).json({ erreur: "Le champ 'texte' est requis" });
+  const texte = req.body?.texte?.trim();
+  if (!texte) {
+    res.status(400).json({ est_une_idee: false, raison: "Texte manquant." });
     return;
   }
 
@@ -21,12 +23,25 @@ app.post("/analyse", async (req, res) => {
     return;
   }
 
-  // Si le texte est accepté, on appelle le LLM
   const resultat = await analyserIdee(texte);
+  console.log("[Verdict Texte] :", resultat);
   res.json(resultat);
 });
 
+// Route 2 : Page Feed 
+app.post("/analyse-image", upload.single("image"), async (req, res) => {
+  if (!req.file?.buffer) {
+    res.status(400).json({ est_decente: false, raison: "Aucune image fournie." });
+    return;
+  }
+
+  const resultatImage = await verifierImage(req.file.buffer);
+  console.log("[Verdict Image] :", resultatImage);
+  res.json(resultatImage);
+});
+
+
 const PORT = 3001;
-app.listen(PORT, () =>
+app.listen(PORT, "0.0.0.0", () =>
   console.log(`Filtre LLM à l'écoute sur le port ${PORT}`),
 );

@@ -1,5 +1,6 @@
 
 package com.ecam.clickup.services;
+
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.ArrayList;
@@ -33,8 +34,7 @@ public class IdeeService {
             EmbeddingClient embeddingClient,
             ProfanityClient profanityClient,
             @Value("${ideas.similarity-threshold}") float seuil,
-            @Value("${ideas.max-per-week}") int maxParSemaine
-    ) {
+            @Value("${ideas.max-per-week}") int maxParSemaine) {
         this.ideeRepository = ideeRepository;
         this.utilisateurService = utilisateurService;
         this.embeddingClient = embeddingClient;
@@ -44,17 +44,19 @@ public class IdeeService {
     }
 
     public List<IdeeSimilaire> trouverIdeeSimilaire(String texte) {
-        //1) on demande le vecteur de noter idée à Python
-        float[] vecteur; //création d'une liste de float pour représenter l'embedding du texte
+        // 1) on demande le vecteur de noter idée à Python
+        float[] vecteur; // création d'une liste de float pour représenter l'embedding du texte
         try {
             vecteur = embeddingClient.embed(texte);
         } catch (RestClientException e) {
-            return List.of();   //si on ne reeçoit pas de réponse de embed on renvoit ue liste vide -> aucune idée similaire et on publie tant pis
+            return List.of(); // si on ne reeçoit pas de réponse de embed on renvoit ue liste vide -> aucune
+                              // idée similaire et on publie tant pis
         }
-        //comparaison avec les embedddings des idées déjà en base
+        // comparaison avec les embedddings des idées déjà en base
         List<IdeeSimilaire> resultats = new ArrayList<>();
         for (Idee idee : ideeRepository.findAll()) {
-            if (idee.getEmbedding() == null) continue; //si une idée n'a aps d'embeddings on l'ignore
+            if (idee.getEmbedding() == null)
+                continue; // si une idée n'a aps d'embeddings on l'ignore
             float score = produitScalaire(vecteur, idee.getEmbedding());
             if (score >= seuil) {
                 resultats.add(new IdeeSimilaire(idee.getId(), idee.getTitre(), score));
@@ -72,16 +74,20 @@ public class IdeeService {
         return somme;
     }
 
-    //Vérifier qu'un utilisateur n'envoie pas X idees par semaine -> à discuter pr le moment la limite est à 10
-    //par quoi remplacer LocalDateTime
+    // Vérifier qu'un utilisateur n'envoie pas X idees par semaine -> à discuter pr
+    // le moment la limite est à 10
+    // par quoi remplacer LocalDateTime
     private void verifierLimiteIdee(Idee idee) {
 
-        if (ideeRepository.countByAuteurIdAndDateCreationAfter(idee.getAuteur().getId(), LocalDateTime.now().minus(Period.ofDays(7))) >= maxParSemaine) {
-            throw new RuntimeException("Le nombre limite d'idées envoyées au cours des 7 derniers jours est dépassée. ");
+        if (ideeRepository.countByAuteurIdAndDateCreationAfter(idee.getAuteur().getId(),
+                LocalDateTime.now().minus(Period.ofDays(7))) >= maxParSemaine) {
+            throw new RuntimeException(
+                    "Le nombre limite d'idées envoyées au cours des 7 derniers jours est dépassée. ");
         }
     }
 
-    // Vérifie qu'il n'existe pas déjà des idées similaires → sinon on bloque et on renvoie la liste
+    // Vérifie qu'il n'existe pas déjà des idées similaires → sinon on bloque et on
+    // renvoie la liste
     private void verifierDoublons(Idee idee) {
         List<IdeeSimilaire> similaires = trouverIdeeSimilaire(idee.getTitre());
         if (!similaires.isEmpty()) {
@@ -89,13 +95,22 @@ public class IdeeService {
         }
     }
 
-    // TODO : remplacer auteurId par l'utilisateur connecté quand l'authentification sera en place
-    //Création d'une idée
+    // TODO : remplacer auteurId par l'utilisateur connecté quand l'authentification
+    // sera en place
+    // Création d'une idée
     public Idee creer(Idee idee, boolean forcer) {
 
-        profanityClient.verifierTexte(
-                idee.getTitre() + " " + idee.getDescription()
-        );
+        // Appel au service LLM
+        ProfanityClient.AnalyseResponse verdict = profanityClient.verifierTexte(
+                idee.getTitre() + " " + idee.getDescription());
+
+        // blocage si rejjeet de l idee ou serveur indisponible
+        if (!Boolean.TRUE.equals(verdict.est_une_idee())) {
+            String raison = (verdict.raison() != null && !verdict.raison().isBlank())
+                    ? verdict.raison()
+                    : "Cette proposition n'a pas été reconnue comme une idée valide.";
+            throw new RuntimeException(raison);
+        }
 
         idee.setId(null);
         idee.setStatut("EN_ATTENTE");
@@ -107,7 +122,11 @@ public class IdeeService {
         idee.setScoreDown(0);
 
         if (idee.getAnneeConcernee() == null || idee.getAnneeConcernee().isBlank()) {
-            idee.setAnneeConcernee("TOUS");
+            if (verdict.annee() != null && !verdict.annee().isBlank()) {
+                idee.setAnneeConcernee(verdict.annee());
+            } else {
+                idee.setAnneeConcernee("TOUS");
+            }
         }
 
         idee.setDateCreation(LocalDateTime.now());
@@ -115,12 +134,14 @@ public class IdeeService {
         verifierLimiteIdee(idee);
 
         /*
-        Vérification des doublons : au premier essai (forcer = false), on bloque si des idées similaires existent.
-        L'exception remonte au Controller, qui renvoie la liste au front (react)
-        Si l'étudiant choisit "Publier quand même" le front renvoie la requête avec forcer = true
-        et on saute la vérification
-        */
-        if (!forcer) {                                                    // ← nouveau
+         * Vérification des doublons : au premier essai (forcer = false), on bloque si
+         * des idées similaires existent.
+         * L'exception remonte au Controller, qui renvoie la liste au front (react)
+         * Si l'étudiant choisit "Publier quand même" le front renvoie la requête avec
+         * forcer = true
+         * et on saute la vérification
+         */
+        if (!forcer) { // ← nouveau
             verifierDoublons(idee);
         }
 

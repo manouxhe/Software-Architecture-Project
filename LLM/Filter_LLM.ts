@@ -76,7 +76,7 @@ Réponds STRICTEMENT en JSON :
 `;
 
 // Forme de reponse de la LLM auquel on doit s'attendre (a definir dans le prompt)
-type ResultatAnalyse = {
+export type ResultatAnalyse = {
   est_une_idee: boolean | null;
   cours?: string | null;
   filiere?: string | null;
@@ -86,7 +86,7 @@ type ResultatAnalyse = {
 };
 
 //Format de réponse concernant le prompt d image
-type ResultatImage = {
+export type ResultatImage = {
   est_decente: boolean | null;
   raison: string;
 }

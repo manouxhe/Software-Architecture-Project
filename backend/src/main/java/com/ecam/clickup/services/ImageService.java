@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ecam.clickup.client.ProfanityClient;
 import com.ecam.clickup.models.Idee;
 import com.ecam.clickup.models.Image;
 import com.ecam.clickup.repositories.IdeeRepository;
@@ -21,14 +22,17 @@ public class ImageService {
 
     private final ImageRepository imageRepository;
     private final IdeeRepository ideeRepository;
+    private final ProfanityClient profanityClient;
 
     @Value("${app.upload.dir}")
     private String uploadDir;
 
     public ImageService(ImageRepository imageRepository,
-                        IdeeRepository ideeRepository) {
+            IdeeRepository ideeRepository,
+            ProfanityClient profanityClient) {
         this.imageRepository = imageRepository;
         this.ideeRepository = ideeRepository;
+        this.profanityClient = profanityClient;
     }
 
     public Image sauvegarderImage(MultipartFile fichier, Long ideeId)
@@ -47,8 +51,18 @@ public class ImageService {
 
         // Vérifier que l'idée existe
         Idee idee = ideeRepository.findById(ideeId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Idée introuvable."));
+                .orElseThrow(() -> new IllegalArgumentException("Idée introuvable."));
+
+        ProfanityClient.ImageResponse verdict = profanityClient.verifierImage(
+                fichier.getBytes(),
+                fichier.getOriginalFilename());
+
+        if (!Boolean.TRUE.equals(verdict.est_decente())) {
+            String raison = (verdict.raison() != null && !verdict.raison().isBlank())
+                    ? verdict.raison()
+                    : "Cette image a été rejetée par la modération.";
+            throw new IllegalArgumentException(raison);
+        }
 
         // Créer le dossier s'il n'existe pas
         Path dossier = Paths.get(uploadDir);
@@ -75,16 +89,16 @@ public class ImageService {
 
         return imageRepository.save(image);
     }
+
     public byte[] recupererImage(Long ideeId) throws IOException {
 
-    Image image = imageRepository.findByIdeeId(ideeId)
-            .stream()
-            .findFirst()
-            .orElseThrow(() ->
-                    new IllegalArgumentException("Image introuvable."));
+        Image image = imageRepository.findByIdeeId(ideeId)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Image introuvable."));
 
-    Path chemin = Paths.get(uploadDir).resolve(image.getCheminFichier());
+        Path chemin = Paths.get(uploadDir).resolve(image.getCheminFichier());
 
-    return Files.readAllBytes(chemin);
-}
+        return Files.readAllBytes(chemin);
+    }
 }
