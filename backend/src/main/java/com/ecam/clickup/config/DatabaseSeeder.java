@@ -5,12 +5,14 @@ import com.ecam.clickup.repositories.UtilisateurRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 public class DatabaseSeeder {
 
     @Bean
-    public CommandLineRunner initDatabase(UtilisateurRepository utilisateurRepo) {
+    public CommandLineRunner initDatabase(UtilisateurRepository utilisateurRepo,
+                                          PasswordEncoder encoder) {
         return args -> {
             // Ne s'exécute que si la table est complètement vide
             if (utilisateurRepo.count() == 0) {
@@ -18,28 +20,35 @@ public class DatabaseSeeder {
 
                 Utilisateur manar = new Utilisateur();
                 manar.setEmail("23346@ecam.be");
-                manar.setMotDePasse("manar123");
+                manar.setMotDePasse(encoder.encode("manar123"));
                 manar.setRole("ELEVE");
 
                 Utilisateur charlotte = new Utilisateur();
                 charlotte.setEmail("25458@ecam.be");
-                charlotte.setMotDePasse("charlotte123");
+                charlotte.setMotDePasse(encoder.encode("charlotte123"));
                 charlotte.setRole("ELEVE");
 
                 Utilisateur kenza = new Utilisateur();
                 kenza.setEmail("23268@ecam.be");
-                kenza.setMotDePasse("kenza123");
+                kenza.setMotDePasse(encoder.encode("kenza123"));
                 kenza.setRole("ELEVE");
 
                 Utilisateur nomena = new Utilisateur();
                 nomena.setEmail("22336@ecam.be");
-                nomena.setMotDePasse("nomena123");
+                nomena.setMotDePasse(encoder.encode("nomena123"));
                 nomena.setRole("ELEVE");
 
                 Utilisateur ayoub = new Utilisateur();
-                ayoub.setEmail("23218@ecam.be");
-                ayoub.setMotDePasse("ayoub123");
+                ayoub.setEmail(encoder.encode("23218@ecam.be"));
+                ayoub.setMotDePasse(encoder.encode("ayoub123"));
                 ayoub.setRole("ELEVE");
+
+                Utilisateur admin = new Utilisateur();
+                admin.setEmail("27000@ecam.be");
+                admin.setMotDePasse(encoder.encode("admin123"));
+                admin.setRole("ADMIN");
+                utilisateurRepo.save(admin);
+
 
                 // Sauvegarde de tous les utilisateurs
                 utilisateurRepo.save(manar);
@@ -47,10 +56,11 @@ public class DatabaseSeeder {
                 utilisateurRepo.save(kenza);
                 utilisateurRepo.save(nomena);
                 utilisateurRepo.save(ayoub);
+                utilisateurRepo.save(admin);
 
-                System.out.println("✅ 5 utilisateurs créés avec succès !");
+                System.out.println("Users added successfully");
             } else {
-                System.out.println("✅ Base de données déjà initialisée, aucun ajout nécessaire.");
+                System.out.println("Database already set");
             }
         };
     }

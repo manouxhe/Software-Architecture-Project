@@ -2,13 +2,19 @@ package com.ecam.clickup.services;
 import com.ecam.clickup.models.Utilisateur;
 import com.ecam.clickup.repositories.UtilisateurRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
 
 @Service
 public class UtilisateurService {
     private final UtilisateurRepository utilisateurRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UtilisateurService(UtilisateurRepository utilisateurRepository) {
+    public UtilisateurService(UtilisateurRepository utilisateurRepository,
+                              PasswordEncoder passwordEncoder) {
         this.utilisateurRepository = utilisateurRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     //verifier que l'email n'est pas déjà utilisé
@@ -18,14 +24,19 @@ public class UtilisateurService {
         }
     }
 
-    //inscription -> le format n'est pas checké iici mais directement via @Email dans le model
+    //inscription -> le format n'est pas checké ici mais directement via @Email dans le model
     public Utilisateur inscrire(Utilisateur utilisateur) {
-        verifierEmailUnique(utilisateur.getEmail());  //checker si l'email n'est pas déjà utilisé
-        utilisateur.setId(null);                   //on garantit que l'inscription crée tjs un nv compte
+        verifierEmailUnique(utilisateur.getEmail());
+        utilisateur.setId(null);
         utilisateur.setRole("ELEVE");
-        // TODO : rajouter l'authentification / le hashage etc
-        Utilisateur sauvegarde = utilisateurRepository.save(utilisateur);
-        return sauvegarde;
+        utilisateur.setMotDePasse(passwordEncoder.encode(utilisateur.getMotDePasse())); // HASH
+        return utilisateurRepository.save(utilisateur);
+    }
+
+    // Return user if mail + password are OK, null if not
+    public Optional<Utilisateur> connecter(String email, String motDePasse) {
+        return utilisateurRepository.findByEmail(email)
+                .filter(u -> passwordEncoder.matches(motDePasse, u.getMotDePasse()));
     }
 
 
