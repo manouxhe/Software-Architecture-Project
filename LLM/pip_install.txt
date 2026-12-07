@@ -2,3 +2,5 @@ pip install groq
 python -m pip install fastapi uvicorn groq
 npm install express
 npm install @google/genai
+npm install sharp
+npm install -D @types/sharp

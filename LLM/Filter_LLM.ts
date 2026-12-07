@@ -1,5 +1,6 @@
 import Groq from "groq-sdk";                    // Import the Groq library (have to install it !!!)
-import { GoogleGenAI } from "@google/genai";    // have to install
+import { GoogleGenAI, HarmCategory, HarmBlockThreshold} from "@google/genai";    // have to install
+import sharp from "sharp";                      //have to install (pour redimensionner les images)
 import { verifierContexte } from "./cours.js";
 
 // Use the API key and choose the model
@@ -67,6 +68,13 @@ Texte : Avoir des cours de Thermodynamique en 1er année
 </examples>
 `;
 
+const Image_PROMPT= ` 
+Tu es un filtre de modération d'images pour une boite à idées scolaire.
+Vérifie si l'image est appropriée pour un environnement scolaire (pas de nudité, violence, contenu choquant, haineux, illégal ou spam).
+Réponds STRICTEMENT en JSON :
+{"est_decente": true ou false, "raison": "explication courte"}
+`;
+
 // Forme de reponse de la LLM auquel on doit s'attendre (a definir dans le prompt)
 type ResultatAnalyse = {
   est_une_idee: boolean | null;
@@ -76,6 +84,12 @@ type ResultatAnalyse = {
   propose_nouveau_cours?: boolean;
   raison: string;
 };
+
+//Format de réponse concernant le prompt d image
+type ResultatImage = {
+  est_decente: boolean | null;
+  raison: string;
+}
 
 function normaliserAnnee(annee?: string | null): string | null {
   if (!annee) return null;
@@ -153,4 +167,95 @@ export async function analyserIdee(texte: string): Promise<ResultatAnalyse> {
   }
 
   return resultat;
+}
+
+// 5. Fonction de vérification d'image
+export async function verifierImage(
+  imageOriginaleBuffer: Buffer
+): Promise<ResultatImage> {
+  try {
+    // Création d'une miniature temporaire
+    const miniatureBuffer = await sharp(imageOriginaleBuffer)
+      .resize(512, 512, {
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 70 })
+      .toBuffer();
+
+    const base64Miniature = miniatureBuffer.toString("base64");
+
+    // Envoi de la miniature à Gemini avec les filtres de sécurité stricts
+    const reponse = await gemini.models.generateContent({
+      model: MODELE_GEMINI,
+      contents: [
+        {
+          inlineData: {
+            data: base64Miniature,
+            mimeType: "image/jpeg",
+          },
+        },
+        "Analyse cette image selon tes instructions.",
+      ],
+      config: {
+        systemInstruction: Image_PROMPT,
+        temperature: 0.0,
+        maxOutputTokens: 150,
+        responseMimeType: "application/json",
+        safetySettings: [
+          {
+            category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+            threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+          },
+          {
+            category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+            threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+          },
+          {
+            category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+            threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+          },
+          {
+            category: HarmCategory.HARM_CATEGORY_HARASSMENT,
+            threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+          },
+        ],
+      },
+    });
+
+    // Vérification du blocage natif Google
+    const raisonArret = reponse.candidates?.[0]?.finishReason;
+    if (raisonArret === "SAFETY" || reponse.promptFeedback?.blockReason) {
+      console.warn("[Détail blocage Gemini] :", JSON.stringify(reponse.candidates?.[0]?.safetyRatings ?? reponse.promptFeedback));
+      return {
+        est_decente: false,
+        raison: "Image bloquée par les filtres de sécurité (contenu inapproprié).",
+      };
+    }
+
+    console.log("[Gemini Image] Tokens :", reponse.usageMetadata);
+    return JSON.parse(reponse.text ?? "{}");
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+
+    if (message.includes("SAFETY") || message.includes("blocked")) {
+      return {
+        est_decente: false,
+        raison: "Image rejetée par les règles de sécurité.",
+      };
+    }
+
+    if (message.includes("unsupported image format")) {
+      return {
+        est_decente: false,
+        raison: "Format d'image non supporté (utilise JPG, PNG ou WebP).",
+      };
+    }
+
+    console.error("[Erreur modération image] :", message);
+    return {
+      est_decente: null,
+      raison: "Vérification de l'image impossible pour le moment.",
+    };
+  }
 }
