@@ -31,7 +31,13 @@ export default function CreatePost({
   const [image, setImage] = useState<File | null>(null);
   const [apercuImage, setApercuImage] = useState<string | null>(null);
   const inputImageRef = useRef<HTMLInputElement>(null);
-
+  {/* Verification des caracteres */ }
+  const regexCaracteresInterdits = /[@#$%^&*]/;
+  const messageCaractereInterdit =
+    "Les caractères spéciaux (@, #, $, %, ^, &, *) ne sont pas autorisés.";
+  function contientCaracteresInterdits(texte: string) {
+    return regexCaracteresInterdits.test(texte);
+  }
   const filieresParAnnee: Record<string, string[]> = {
     BA3: ["Toutes les filières", "3BC", "3BE", "3BM", "3BS"],
     MA1: ["Toutes les filières", "4MAU", "4MCO", "4MEM", "4MEO", "4MGA", "4MIN", "4MIS"],
@@ -51,7 +57,13 @@ export default function CreatePost({
   }, [apercuImage]);
   async function envoyer(forcer: boolean) {
     setErreur(null);
-
+    if (
+      contientCaracteresInterdits(title) ||
+      contientCaracteresInterdits(content)
+    ) {
+      setErreur(messageCaractereInterdit);
+      return;
+    }
     const res = await fetch(`/api/idees?forcer=${forcer}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -187,20 +199,61 @@ export default function CreatePost({
           onSubmit={handleSubmit}
           className="p-6 space-y-5"
         >
-          {/* Titre de l'idée */}
+          {/* Titre de l'idée avec infobulle (i) au survol */}
           <div>
-            <label
-              htmlFor="post-title"
-              className="block text-sm font-semibold text-slate-900 mb-1.5"
-            >
-              Titre de l&apos;idée <span className="text-red-500">*</span>
-            </label>
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label
+                htmlFor="post-title"
+                className="text-sm font-semibold text-slate-900"
+              >
+                Titre de l&apos;idée <span className="text-red-500">*</span>
+              </label>
+
+              {/* Icône (i) + Tooltip au survol */}
+              <div className="relative group flex items-center">
+                <span
+                  tabIndex={0}
+                  aria-label="Règles d'écriture"
+                  className="w-4 h-4 rounded-full bg-slate-100 hover:bg-[#EEF2FF] text-slate-500 hover:text-[#253e84] border border-slate-300 flex items-center justify-center text-[11px] font-bold cursor-help transition-colors"
+                >
+                  i
+                </span>
+
+                {/* Bulle qui apparaît uniquement quand on passe la souris sur le (i) */}
+                <div className="hidden group-hover:block group-focus-within:block absolute left-0 top-full mt-2 w-72 sm:w-80 p-3 bg-slate-800 text-white text-xs rounded-xl shadow-lg z-30 pointer-events-none leading-relaxed">
+                  {/* Petite flèche vers le haut pointant sur le (i) */}
+                  <div className="absolute left-1.5 bottom-full border-4 border-transparent border-b-slate-800" />
+                  <ul className="list-disc pl-4 space-y-1.5">
+                    <li>
+                      Les caractères spéciaux non autorisés (@, #, $, %, ^,
+                      &amp;, *) sont bloqués.
+                    </li>
+                    <li>
+                      Si votre suggestion concerne un cours, veuillez préciser
+                      votre année à travers la section public visé.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
 
             <input
               id="post-title"
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                const valeur = e.target.value;
+                setTitle(valeur);
+
+                if (
+                  contientCaracteresInterdits(valeur) ||
+                  contientCaracteresInterdits(content)
+                ) {
+                  setErreur(messageCaractereInterdit);
+                } else if (erreur === messageCaractereInterdit) {
+                  setErreur(null);
+                }
+              }}
               placeholder="Ex: Ajouter des prises électriques dans les salles de TP informatique"
               className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent"
             />
@@ -289,17 +342,25 @@ export default function CreatePost({
               >
                 Contenu détaillé de la proposition
               </label>
-
-              <span className="text-xs font-medium text-slate-500">
-                Markdown supporté
-              </span>
             </div>
 
             <div className="relative">
               <textarea
                 id="post-content"
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
+                onChange={(e) => {
+                  const valeur = e.target.value;
+                  setContent(valeur);
+
+                  if (
+                    contientCaracteresInterdits(title) ||
+                    contientCaracteresInterdits(valeur)
+                  ) {
+                    setErreur(messageCaractereInterdit);
+                  } else if (erreur === messageCaractereInterdit) {
+                    setErreur(null);
+                  }
+                }}
                 rows={4}
                 maxLength={500}
                 placeholder="Décrivez votre proposition en détail..."
@@ -400,28 +461,6 @@ export default function CreatePost({
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Encadré règles de caractères */}
-          <div className="flex items-start sm:items-center gap-3 p-3.5 bg-[#F8FAFC] border border-slate-200/80 rounded-xl text-xs text-slate-600 leading-relaxed">
-            <svg
-              className="w-4 h-4 text-slate-500 shrink-0 mt-0.5 sm:mt-0"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-
-            <p>
-              Les caractères spéciaux non autorisés (@, #, $, %, ^, &amp;, *)
-              sont bloqués.
-            </p>
           </div>
 
           {/* Encadré rappel de confidentialité */}
