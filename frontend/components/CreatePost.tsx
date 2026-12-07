@@ -332,31 +332,72 @@ export default function CreatePost({
                   setApercuImage(null);
                 }
               }}
-              className="w-full text-sm text-slate-600"
+              className="hidden"
             />
 
-            {apercuImage && (
-              <div className="mt-3">
-                <img
-                  src={apercuImage}
-                  alt="Aperçu de l'image"
-                  className="max-h-48 rounded-xl object-contain"
-                />
+            {!apercuImage ? (
+              /* Case grise cliquable tant qu'aucune image n'est sélectionnée */
+              <div
+                onClick={() => inputImageRef.current?.click()}
+                className="w-full p-5 bg-[#F8FAFC] hover:bg-[#EEF2FF]/50 border-2 border-dashed border-slate-300 hover:border-[#253e84] rounded-xl flex flex-col items-center justify-center text-center cursor-pointer transition-colors group"
+              >
+                <div className="w-10 h-10 rounded-full bg-white border border-slate-200 text-slate-500 group-hover:text-[#253e84] group-hover:border-[#253e84]/30 flex items-center justify-center mb-2 transition-colors">
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImage(null);
-                    setApercuImage(null);
+                <p className="text-sm font-semibold text-slate-700 group-hover:text-[#253e84]">
+                  Cliquez pour choisir une image
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  PNG, JPG ou WEBP
+                </p>
+              </div>
+            ) : (
+              /* Carte grise avec un grand aperçu centré sans le nom du fichier */
+              <div className="p-3.5 bg-[#F8FAFC] border border-slate-200 rounded-xl space-y-3">
+                <div className="w-full bg-white rounded-lg border border-slate-200/80 overflow-hidden flex items-center justify-center">
+                  <img
+                    src={apercuImage}
+                    alt="Aperçu de l'image"
+                    className="w-full max-h-64 object-contain"
+                  />
+                </div>
 
-                    if (inputImageRef.current) {
-                      inputImageRef.current.value = "";
-                    }
-                  }}
-                  className="mt-2 text-sm text-red-600 hover:text-red-800"
-                >
-                  Retirer l'image
-                </button>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => inputImageRef.current?.click()}
+                    className="px-3 py-1.5 text-xs font-semibold text-[#253e84] bg-white hover:bg-[#EEF2FF] border border-slate-200 rounded-lg cursor-pointer transition-colors"
+                  >
+                    Changer d&apos;image
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImage(null);
+                      setApercuImage(null);
+                      if (inputImageRef.current) {
+                        inputImageRef.current.value = "";
+                      }
+                    }}
+                    className="px-3 py-1.5 text-xs font-semibold text-red-600 bg-white hover:bg-red-50 border border-red-200 rounded-lg cursor-pointer transition-colors"
+                  >
+                    Retirer
+                  </button>
+                </div>
               </div>
             )}
           </div>
