@@ -23,6 +23,7 @@ export default function CreatePost({
 }: CreatePostProps) {
   const [title, setTitle] = useState("");
   const [targetYear, setTargetYear] = useState(blocYear[0]);
+  const [selectedFiliere, setSelectedFiliere] = useState("Toutes les filières");
   const [category, setCategory] = useState(categories[0]);
   const [content, setContent] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -30,6 +31,17 @@ export default function CreatePost({
   const [image, setImage] = useState<File | null>(null);
   const [apercuImage, setApercuImage] = useState<string | null>(null);
   const inputImageRef = useRef<HTMLInputElement>(null);
+
+  const filieresParAnnee: Record<string, string[]> = {
+    BA3: ["Toutes les filières", "3BC", "3BE", "3BM", "3BS"],
+    MA1: ["Toutes les filières", "4MAU", "4MCO", "4MEM", "4MEO", "4MGA", "4MIN", "4MIS"],
+    MA2: ["Toutes les filières", "5MAU", "5MCO", "5MEM", "5MEO", "5MGA", "5MIN", "5MIS"],
+  };
+  const optionsFiliere = filieresParAnnee[targetYear];
+  const publicFinal =
+    optionsFiliere && selectedFiliere !== "Toutes les filières"
+      ? selectedFiliere
+      : targetYear;
   useEffect(() => {
     return () => {
       if (apercuImage) {
@@ -45,7 +57,7 @@ export default function CreatePost({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         titre: title,
-        anneeConcernee: targetYear,
+        anneeConcernee: publicFinal,
         categorie: category,
         description: content,
       }),
@@ -189,7 +201,7 @@ export default function CreatePost({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ajouter des prises électriques dans les salles de TP informatique"
+              placeholder="Ex: Ajouter des prises électriques dans les salles de TP informatique"
               className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent"
             />
           </div>
@@ -207,7 +219,10 @@ export default function CreatePost({
               <select
                 id="year-select"
                 value={targetYear}
-                onChange={(e) => setTargetYear(e.target.value)}
+                onChange={(e) => {
+                  setTargetYear(e.target.value);
+                  setSelectedFiliere("Toutes les filières");
+                }}
                 className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent cursor-pointer"
               >
                 {blocYear.map((blocy, index) => (
@@ -218,7 +233,31 @@ export default function CreatePost({
               </select>
             </div>
 
-            <div>
+            {optionsFiliere && (
+              <div>
+                <label
+                  htmlFor="filiere-select"
+                  className="block text-sm font-semibold text-slate-900 mb-1.5"
+                >
+                  Filière
+                </label>
+
+                <select
+                  id="filiere-select"
+                  value={selectedFiliere}
+                  onChange={(e) => setSelectedFiliere(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent cursor-pointer"
+                >
+                  {optionsFiliere.map((fil, index) => (
+                    <option key={index} value={fil}>
+                      {fil}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className={optionsFiliere ? "sm:col-span-2" : ""}>
               <label
                 htmlFor="category-select"
                 className="block text-sm font-semibold text-slate-900 mb-1.5"
@@ -404,7 +443,7 @@ export default function CreatePost({
             Soumettre l&apos;idée
           </button>
         </div>
-      </div>
-    </div>
+      </div >
+    </div >
   );
 }
