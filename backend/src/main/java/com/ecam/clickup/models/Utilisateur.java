@@ -2,6 +2,7 @@ package com.ecam.clickup.models;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 public class Utilisateur {
@@ -11,6 +12,7 @@ public class Utilisateur {
 
     @Email
     private String email;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String motDePasse;
     private String role;
     
