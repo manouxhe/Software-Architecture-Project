@@ -43,6 +43,23 @@ export default function CreatePost({
     MA1: ["Toutes les filières", "4MAU", "4MCO", "4MEM", "4MEO", "4MGA", "4MIN", "4MIS"],
     MA2: ["Toutes les filières", "5MAU", "5MCO", "5MEM", "5MEO", "5MGA", "5MIN", "5MIS"],
   };
+  {/* Verification du format de l image */ }
+  const formatsImageAutorises = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+  const extensionsImageAutorisees = [".png", ".jpg", ".jpeg", ".webp"];
+  const messageFormatImageInvalide =
+    "Format d'image non valide. Veuillez choisir une image au format PNG, JPG ou WEBP.";
+
+  function estImageValide(fichier: File) {
+    const nomMinuscule = fichier.name.toLowerCase();
+    const extensionOk = extensionsImageAutorisees.some((ext) =>
+      nomMinuscule.endsWith(ext)
+    );
+    const typeOk =
+      fichier.type !== "" && formatsImageAutorises.includes(fichier.type);
+
+    return extensionOk && typeOk;
+  }
+
   const optionsFiliere = filieresParAnnee[targetYear];
   const publicFinal =
     optionsFiliere && selectedFiliere !== "Toutes les filières"
@@ -372,7 +389,6 @@ export default function CreatePost({
               </span>
             </div>
           </div>
-
           {/* Sélection d'une image */}
           <div>
             <label className="block text-sm font-semibold text-slate-900 mb-1.5">
@@ -382,16 +398,30 @@ export default function CreatePost({
             <input
               ref={inputImageRef}
               type="file"
-              accept="image/png, image/jpeg, image/webp"
+              accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
               onChange={(e) => {
                 const fichier = e.target.files?.[0] || null;
-                setImage(fichier);
-
-                if (fichier) {
-                  setApercuImage(URL.createObjectURL(fichier));
-                } else {
+                if (!fichier) {
+                  setImage(null);
                   setApercuImage(null);
+                  return;
                 }
+
+                // Vérification stricte du format (extension ET type MIME)
+                if (!estImageValide(fichier)) {
+                  setImage(null);
+                  setApercuImage(null);
+                  e.target.value = "";
+                  setErreur(messageFormatImageInvalide);
+                  return;
+                }
+
+                if (erreur === messageFormatImageInvalide) {
+                  setErreur(null);
+                }
+
+                setImage(fichier);
+                setApercuImage(URL.createObjectURL(fichier));
               }}
               className="hidden"
             />
@@ -462,7 +492,11 @@ export default function CreatePost({
               </div>
             )}
           </div>
-
+          {erreur === messageFormatImageInvalide && (
+            <p className="mt-2 text-xs font-medium text-red-600">
+              {messageFormatImageInvalide}
+            </p>
+          )}
           {/* Encadré rappel de confidentialité */}
           <div className="flex items-start sm:items-center gap-3 p-3.5 bg-[#F8FAFC] border border-slate-200/80 rounded-xl text-xs text-slate-600 leading-relaxed">
             <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-[#253e84] shrink-0 mt-0.5 sm:mt-0">
