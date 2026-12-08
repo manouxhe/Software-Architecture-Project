@@ -22,7 +22,7 @@ type Idee = {
 
 export default function Home() {
   const [showCreate, setShowCreate] = useState(false);
-  const [showDelete, setShowDelete] = useState(false);
+  const [ideeASupprimer, setIdeeASupprimer] = useState<Idee | null>(null);
   const [showProfile, setShowProfile] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [idees, setIdees] = useState<Idee[]>([]);
@@ -66,6 +66,7 @@ export default function Home() {
             pubcontent={idee.description ?? ""}
             initialVotes={idee.scoreUp - idee.scoreDown}
             imageUrl={idee.imageUrl ?? undefined}
+            onDelete={() => setIdeeASupprimer(idee)}
           />
         ))}
 
@@ -81,7 +82,21 @@ export default function Home() {
 
           <button
             type="button"
-            onClick={() => setShowDelete(true)}
+            onClick={() =>
+              setIdeeASupprimer(
+                idees[0] ?? {
+                  id: 8942,
+                  titre: "Idée de test",
+                  description: null,
+                  categorie: null,
+                  anneeConcernee: null,
+                  dateCreation: new Date().toISOString(),
+                  scoreUp: 0,
+                  scoreDown: 0,
+                  auteur: { email: "test@ecam.be" },
+                }
+              )
+            }
             className="px-4 py-2 text-xs font-semibold text-white bg-[#DC2626] hover:bg-red-700 rounded-lg cursor-pointer"
           >
             Tester : Supprimer une idée
@@ -116,20 +131,13 @@ export default function Home() {
             }}
           />
         )}
-        {showDelete && <DeletePost />}
-
-        {/* Bouton temporaire au-dessus de l'overlay pour refermer les modales */}
-        {(showCreate || showDelete) && (
-          <button
-            type="button"
-            onClick={() => {
-              setShowCreate(false);
-              setShowDelete(false);
-            }}
-            className="fixed bottom-5 right-5 z-[60] px-4 py-2 text-xs font-bold text-slate-900 bg-amber-300 hover:bg-amber-400 rounded-full shadow-lg cursor-pointer"
-          >
-            ✕ Fermer la modale (Test)
-          </button>
+        {ideeASupprimer && (
+          <DeletePost
+            postId={`#PUB-${ideeASupprimer.id}`}
+            postTitle={ideeASupprimer.titre}
+            username={ideeASupprimer.auteur.email}
+            onClose={() => setIdeeASupprimer(null)}
+          />
         )}
       </main>
     </>

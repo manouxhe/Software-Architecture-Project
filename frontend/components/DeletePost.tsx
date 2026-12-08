@@ -4,6 +4,7 @@ interface DeletePostProps {
   postId?: string;
   postTitle?: string;
   username?: string;
+  onClose: () => void;
 }
 
 const DELETION_REASONS = [
@@ -33,11 +34,12 @@ export default function DeletePost({
   postId = '#PUB-8942',
   postTitle = 'Installation de micro-ondes supplémentaires et réaménagement...',
   username = 'Tech_Bruxelles',
+  onClose,
 }: DeletePostProps) {
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="w-full max-w-xl bg-white rounded-2xl border border-[#d5d7d8] border-t-4 border-t-[#DC2626] shadow-xl overflow-hidden text-slate-900 my-auto">
-        
+
         {/* En-tête de la modale */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3.5">
@@ -68,6 +70,7 @@ export default function DeletePost({
 
           <button
             type="button"
+            onClick={onClose}
             aria-label="Fermer"
             className="w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
           >
@@ -85,7 +88,7 @@ export default function DeletePost({
 
         {/* Corps du formulaire */}
         <form className="p-6 space-y-5">
-          
+
           {/* Encadré de la publication ciblée */}
           <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-xl p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -132,7 +135,6 @@ export default function DeletePost({
                 {username}
               </span>
               <span className="text-slate-300">•</span>
-              <span>ID publication : {postId}</span>
             </div>
           </div>
 
@@ -140,11 +142,8 @@ export default function DeletePost({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-sm font-semibold text-slate-900">
-                Motif principal de suppression <span className="text-[#DC2626]">*</span>
+                Motif de suppression <span className="text-[#DC2626]">*</span>
               </label>
-              <span className="text-xs font-medium text-slate-400">
-                Requis
-              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -173,65 +172,36 @@ export default function DeletePost({
             </div>
           </div>
 
-          {/* Justification détaillée envoyée par email */}
-          <div>
-            <label
-              htmlFor="deletion-message"
-              className="block text-sm font-semibold text-slate-900 mb-1"
-            >
-              Précisez la raison de la suppression <span className="text-[#DC2626]">*</span>
-            </label>
 
-            <div className="flex items-start sm:items-center gap-2 text-xs text-slate-500 mb-2">
+
+          {/* Encadré d'avertissement irréversible */}
+          <div className="flex items-start gap-3.5 p-4 bg-red-50/80 border border-red-200/80 border-l-4 border-l-[#DC2626] rounded-xl">
+            <div className="w-8 h-8 rounded-lg bg-white border border-red-200/80 text-[#DC2626] flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
               <svg
-                className="w-4 h-4 text-slate-400 shrink-0 mt-0.5 sm:mt-0"
+                className="w-4 h-4"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth={2}
+                strokeWidth={2.2}
                 viewBox="0 0 24 24"
               >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
                 />
               </svg>
-              <span>
-                (ce message sera envoyé automatiquement par email à l&apos;étudiant @ecam.be)
-              </span>
             </div>
 
-            <div className="relative">
-              <textarea
-                id="deletion-message"
-                rows={4}
-                placeholder={`Bonjour ${username},\n\nVotre proposition ne rentre pas dans le cadre des compétences de la boîte à idées étudiante ECAM. Nous vous invitons à consulter la charte communautaire...`}
-                className="w-full px-3.5 py-2.5 pb-7 text-sm text-slate-900 bg-white border border-[#d5d7d8] rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent resize-y"
-              />
-              <span className="absolute bottom-2.5 right-3 text-[11px] font-medium text-slate-400 pointer-events-none">
-                Min. 20 caractères
-              </span>
+            <div className="space-y-1 text-xs leading-relaxed">
+              <p className="font-bold text-red-950">
+                Action irréversible
+              </p>
+              <p className="text-red-800">
+                Cette idée sera définitivement archivée et un email automatique sera envoyé à{" "}
+                <span className="font-semibold text-red-950">{username}</span>{" "}
+                pour l&apos;informer de cette décision.
+              </p>
             </div>
-          </div>
-
-          {/* Encadré d'avertissement irréversible */}
-          <div className="flex items-start sm:items-center gap-3 p-3.5 bg-red-50/70 border border-red-200/80 rounded-xl text-xs text-red-900 leading-relaxed">
-            <svg
-              className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5 sm:mt-0"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-              />
-            </svg>
-            <p>
-              Cette action est irréversible et archivera définitivement l&apos;idée de la boîte à idées.
-            </p>
           </div>
 
         </form>
@@ -240,6 +210,7 @@ export default function DeletePost({
         <div className="px-6 py-4 bg-[#F8FAFC] border-t border-slate-200/80 flex flex-wrap items-center justify-end gap-3">
           <button
             type="button"
+            onClick={onClose}
             className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-[#d5d7d8] rounded-xl transition-colors cursor-pointer"
           >
             Annuler
