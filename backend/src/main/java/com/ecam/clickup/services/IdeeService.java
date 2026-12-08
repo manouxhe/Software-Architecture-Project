@@ -99,10 +99,15 @@ public class IdeeService {
     // sera en place
     // Création d'une idée
     public Idee creer(Idee idee, boolean forcer) {
-
+        // prepare le contexte du public vise et la filiere
+        String contextePublic = (idee.getAnneeConcernee() != null
+                && !idee.getAnneeConcernee().isBlank()
+                && !idee.getAnneeConcernee().equals("Tous les élèves"))
+                        ? "[Public visé : " + idee.getAnneeConcernee() + "] "
+                        : "";
         // Appel au service LLM
         ProfanityClient.AnalyseResponse verdict = profanityClient.verifierTexte(
-                idee.getTitre() + " " + idee.getDescription());
+                contextePublic + idee.getTitre() + " " + idee.getDescription());
 
         // blocage si rejjeet de l idee ou serveur indisponible
         if (!Boolean.TRUE.equals(verdict.est_une_idee())) {
