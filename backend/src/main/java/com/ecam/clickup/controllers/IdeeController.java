@@ -36,16 +36,16 @@ public class IdeeController {
 
     @GetMapping
     public List<Idee> getAll() {
-     List<Idee> idees = ideeService.findAll();
+        List<Idee> idees = ideeService.findAll();
 
-     for (Idee idee : idees) {
-        if (!imageRepository.findByIdeeId(idee.getId()).isEmpty()) {
-            idee.setImageUrl("/api/images/" + idee.getId());
+        for (Idee idee : idees) {
+            if (!imageRepository.findByIdeeId(idee.getId()).isEmpty()) {
+                idee.setImageUrl("/api/images/" + idee.getId());
+            }
         }
-    }
 
-    return idees;
-}
+        return idees;
+    }
 
     @PostMapping
     public Idee creation(
@@ -65,5 +65,10 @@ public class IdeeController {
         return ResponseEntity
                 .status(e.getStatusCode())
                 .body("Le texte contient des termes inappropriés.");
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<String> gererErreurMetier(RuntimeException ex) {
+        return ResponseEntity.badRequest().body(ex.getMessage());
     }
 }

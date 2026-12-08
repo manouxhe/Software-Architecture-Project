@@ -60,8 +60,8 @@ public class ImageService {
         if (!Boolean.TRUE.equals(verdict.est_decente())) {
             String raison = (verdict.raison() != null && !verdict.raison().isBlank())
                     ? verdict.raison()
-                    : "Cette image a été rejetée par la modération.";
-            throw new IllegalArgumentException(raison);
+                    : "Cette image a été rejetée par la modération (contenu considéré inapproprié).";
+            throw new RuntimeException(raison);
         }
 
         // Créer le dossier s'il n'existe pas

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.ecam.clickup.models.Image;
@@ -34,14 +35,20 @@ public class ImageController {
 
         return ResponseEntity.ok(image);
     }
+
     @GetMapping("/{ideeId}")
-        public ResponseEntity<byte[]> getImage(@PathVariable Long ideeId)
-                throws IOException {
+    public ResponseEntity<byte[]> getImage(@PathVariable Long ideeId)
+            throws IOException {
 
-            byte[] image = imageService.recupererImage(ideeId);
+        byte[] image = imageService.recupererImage(ideeId);
 
-            return ResponseEntity.ok()
-                    .contentType(org.springframework.http.MediaType.IMAGE_JPEG)
-                    .body(image);
-        }
+        return ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.IMAGE_JPEG)
+                .body(image);
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<String> gererErreurImage(RuntimeException ex) {
+        return ResponseEntity.badRequest().body(ex.getMessage());
+    }
 }

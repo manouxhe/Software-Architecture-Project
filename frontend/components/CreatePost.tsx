@@ -31,6 +31,7 @@ export default function CreatePost({
   const [image, setImage] = useState<File | null>(null);
   const [apercuImage, setApercuImage] = useState<string | null>(null);
   const inputImageRef = useRef<HTMLInputElement>(null);
+  const [erreurImageUniquement, setErreurImageUniquement] = useState(false);
   {/* Verification des caracteres */ }
   const regexCaracteresInterdits = /[@#$%^&*]/;
   const messageCaractereInterdit =
@@ -74,6 +75,13 @@ export default function CreatePost({
   }, [apercuImage]);
   async function envoyer(forcer: boolean) {
     setErreur(null);
+    setErreurImageUniquement(false);
+
+    // Si ce n'est pas un clic sur "Publier quand même", on efface l'ancien cadre jaune
+    if (!forcer) {
+      setSimilaires([]);
+    }
+
     if (
       contientCaracteresInterdits(title) ||
       contientCaracteresInterdits(content)
@@ -98,9 +106,23 @@ export default function CreatePost({
     }
 
     if (!res.ok) {
-      const message = await res.text();
+      setSimilaires([]); // Un refus du texte/modération efface tout cadre jaune
+      const brut = await res.text();
+      let messagePropre = brut;
+
+      try {
+        const json = JSON.parse(brut);
+        messagePropre =
+          json.message ||
+          json.raison ||
+          "Votre idée a été refusée par la modération.";
+      } catch {
+
+      }
+
       setErreur(
-        message || "Une erreur est survenue, l'idée n'a pas été enregistrée.",
+        messagePropre ||
+        "Une erreur est survenue, l'idée n'a pas été enregistrée."
       );
       return;
     }
@@ -118,8 +140,23 @@ export default function CreatePost({
       });
 
       if (!imageRes.ok) {
+        const brut = await imageRes.text();
+        let messageImage = brut;
+
+        try {
+          const json = JSON.parse(brut);
+          messageImage =
+            json.message ||
+            json.raison ||
+            "L'idée a été enregistrée, mais l'image a été rejetée par la modération (contenu considéré inapproprié).";
+        } catch {
+          // Déjà du texte brut (la raison de Gemini)
+        }
+
+        setSimilaires([]); // Un refus du texte/modération efface tout cadre jaune
         setErreur(
-          "L'idée a été enregistrée, mais l'image n'a pas pu être envoyée.",
+          messageImage ||
+          "L'idée a été enregistrée, mais l'image a été rejetée par la modération (contenu considéré inapproprié)."
         );
         return;
       }
@@ -188,7 +225,7 @@ export default function CreatePost({
           </div>
         )}
 
-        {similaires.length > 0 && (
+        {similaires.length > 0 && (!erreur || erreurImageUniquement) && (
           <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-900 space-y-2">
             <p className="font-semibold">
               Des idées similaires existent déjà :
