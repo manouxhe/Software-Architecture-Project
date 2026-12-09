@@ -4,7 +4,10 @@ import com.ecam.clickup.dto.LoginRequest;
 import com.ecam.clickup.models.Utilisateur;
 import com.ecam.clickup.services.UtilisateurService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,8 +35,12 @@ public class AuthController {
 
     // POST /api/auth/logout : destroy the session
     @PostMapping("/logout")
-    public void logout(HttpSession session) {
+    public void logout(HttpSession session, HttpServletResponse response) {
         session.invalidate();
+        // Supprime aussi le cookie dans le navigateur (sinon proxy.ts le voit encore)
+        ResponseCookie expired = ResponseCookie.from("token", "")
+                .path("/").httpOnly(true).maxAge(0).build();
+        response.addHeader(HttpHeaders.SET_COOKIE, expired.toString());
     }
 
     // GET /api/auth/me : Who am I?
