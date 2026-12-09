@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+
+const {user, isAdmin} = useCurrentUser();
 
 type ReactionKey = "like" | "love" | "light" | "party";
 
@@ -310,7 +313,7 @@ export default function PostContainer({
                   </button>
                 )}
 
-                {isAdmin && !isOwner && (
+                {isAdmin && (
                   <button
                     type="button"
                     className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-ecam-gray rounded-lg transition-colors cursor-pointer"
@@ -332,7 +335,7 @@ export default function PostContainer({
                     Modifier catégories
                   </button>
                 )}
-
+                {isAdmin && (
                 <button
                   type="button"
                   onClick={onDelete}
@@ -352,8 +355,9 @@ export default function PostContainer({
                       d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                     />
                   </svg>
-                  {isOwner ? "Supprimer ma publication" : "Supprimer l'idée"}
                 </button>
+                )}
+                
               </div>
             )}
           </div>
