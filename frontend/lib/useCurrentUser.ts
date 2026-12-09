@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-export type CurrentUser = { id: number; email: string; role: 'ELEVE' | 'ADMIN' };
+export type CurrentUser = { id: number; email: string; pseudo: string; role: 'ELEVE' | 'ADMIN' };
 
 // Renvoie l'utilisateur connecté (lu via GET /api/auth/me)
 export function useCurrentUser() {

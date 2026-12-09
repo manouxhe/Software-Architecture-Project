@@ -15,6 +15,8 @@ public class Utilisateur {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String motDePasse;
     private String role;
+    @Column(unique = true)
+    private String pseudo;
     
     public Long getId() {
         return id;
@@ -40,5 +42,7 @@ public class Utilisateur {
     public void setRole(String role) {
         this.role = role;
     }
+    public String getPseudo(){return pseudo;}
+    public void setPseudo(String pseudo) {this.pseudo = pseudo;}
 
 }
