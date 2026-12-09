@@ -5,8 +5,12 @@ import Navbar from '@/components/Navbar';
 import Profile from '@/components/Profile';
 import PostContainer from '@/components/PostContainer';
 import ModerationNotice from '@/components/ModerationNotice';
+import { useCurrentUser } from '@/lib/useCurrentUser'; 
 
 type Tab = 'published' | 'upvoted' | 'notifications';
+
+//Profil
+const { user, isAdmin } = useCurrentUser(); 
 
 // Données de démonstration (à remplacer par les appels à l'API)
 const MY_POSTS = [
@@ -97,9 +101,9 @@ export default function ProfilePage() {
   return (
     <>
       <Navbar
-        username="Ingé_Anon42"
+        username={user?.pseudo}
         initials="IA"
-        role="Étudiant"
+        role={user?.role}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
@@ -130,7 +134,7 @@ export default function ProfilePage() {
           {/* Contenu : 1 colonne sur mobile / tablette, 2 colonnes à partir de lg */}
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-6 items-start">
             <aside>
-              <Profile username="Ingé_Anon42" initials="IA" email="prenom.nom@ecam.be" />
+              <Profile username={user?.pseudo} initials="IA" email={user?.email} />
             </aside>
 
             <section className="min-w-0 space-y-5">

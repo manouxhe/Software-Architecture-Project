@@ -6,6 +6,7 @@ import PostContainer from "@/components/PostContainer";
 import CreatePost from "@/components/CreatePost";
 import DeletePost from "@/components/DeletePost";
 import ProfilePage from "@/components/Profile";
+import { useCurrentUser } from "@/lib/useCurrentUser";
 
 type Idee = {
   id: number;
@@ -27,6 +28,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [idees, setIdees] = useState<Idee[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const {user, isAdmin} = useCurrentUser();
 
   function chargerIdees() {
     fetch("/api/idees")
@@ -41,10 +43,9 @@ export default function Home() {
   return (
     <>
       <Navbar
-        username="usertest"
-        initials="UT"
-        role="MODÉRATEUR"
-        onOpenCreateModal={() => setShowCreate(true)}
+        username={user?.pseudo}
+        initials="IA"
+        role={user?.role}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
