@@ -39,7 +39,7 @@ public class DatabaseSeeder {
                 nomena.setRole("ELEVE");
 
                 Utilisateur ayoub = new Utilisateur();
-                ayoub.setEmail(encoder.encode("23218@ecam.be"));
+                ayoub.setEmail("23218@ecam.be");
                 ayoub.setMotDePasse(encoder.encode("ayoub123"));
                 ayoub.setRole("ELEVE");
 
@@ -47,7 +47,6 @@ public class DatabaseSeeder {
                 admin.setEmail("27000@ecam.be");
                 admin.setMotDePasse(encoder.encode("admin123"));
                 admin.setRole("ADMIN");
-                utilisateurRepo.save(admin);
 
 
                 // Sauvegarde de tous les utilisateurs
