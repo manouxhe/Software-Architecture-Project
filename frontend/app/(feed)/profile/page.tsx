@@ -9,8 +9,6 @@ import { useCurrentUser } from '@/lib/useCurrentUser';
 
 type Tab = 'published' | 'upvoted' | 'notifications';
 
-//Profil
-const { user, isAdmin } = useCurrentUser(); 
 
 // Données de démonstration (à remplacer par les appels à l'API)
 const MY_POSTS = [
@@ -95,6 +93,7 @@ const TABS: { id: Tab; label: string; shortLabel: string; count: number; icon: s
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<Tab>('published');
   const [searchQuery, setSearchQuery] = useState('');
+  const { user, isAdmin } = useCurrentUser(); 
 
   const notices = NOTICES.map((n) => <ModerationNotice key={n.reference} {...n} />);
 

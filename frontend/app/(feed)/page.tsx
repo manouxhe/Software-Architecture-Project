@@ -67,6 +67,7 @@ export default function Home() {
             pubcontent={idee.description ?? ""}
             initialVotes={idee.scoreUp - idee.scoreDown}
             imageUrl={idee.imageUrl ?? undefined}
+            isAdmin={isAdmin}
             onDelete={() => setIdeeASupprimer(idee)}
           />
         ))}

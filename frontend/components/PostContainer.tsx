@@ -73,7 +73,7 @@ export default function PostContainer({
   commentsCount,
   status,
   warning,
-  isAdmin = true,
+  isAdmin = false,
   isOwner = false,
   onDelete,
   onRelaunch,
