@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+
 interface ProfileProps {
   username?: string;
   initials?: string;
@@ -31,6 +33,14 @@ export default function Profile({
   reactionsWeeklyDelta = 18,
   semester = 'Semestre 2',
 }: ProfileProps) {
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }); // détruit la session + le cookie
+    router.push('/login');
+    router.refresh();
+  };
+
   return (
     <div className="w-full bg-white border border-[#d5d7d8] rounded-2xl shadow-xs overflow-hidden text-slate-900">
       
@@ -315,6 +325,7 @@ export default function Profile({
 
         <button
           type="button"
+          onClick={handleLogout}
           className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-50/40 hover:bg-red-50 border border-red-200 rounded-xl text-sm font-semibold text-[#DC2626] transition-colors cursor-pointer"
         >
           <svg

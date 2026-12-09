@@ -1,18 +1,29 @@
 'use client'
 
 import {useState, SubmitEvent} from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function LoginForm() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [rememberMe, setRememberMe] = useState(true);
     const [showPassword, setShowPassword] = useState(false);
+    const router = useRouter();
+    const [error, setError] = useState('');
 
-    const handleSubmit = (e: SubmitEvent) => {
-        e.preventDefault();
-
-        console.log({email, password, rememberMe});
-    };
+    const handleSubmit = async (e: SubmitEvent) => {
+  e.preventDefault();
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, motDePasse: password }),
+  });
+  if (res.ok) {
+    router.push('/');             
+  } else {
+    setError('Email ou mot de passe incorrect');
+  }
+};
 
     return(
         <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
@@ -81,6 +92,8 @@ export default function LoginForm() {
             />
             Rester connecté
           </label>
+
+          {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
 
           {/* Bouton de soumission */}
           <button
