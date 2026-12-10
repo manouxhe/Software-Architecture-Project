@@ -1,0 +1,238 @@
+package com.ecam.clickup.services;
+
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.ecam.clickup.models.Idee;
+import com.ecam.clickup.models.IdeeValidee;
+import com.ecam.clickup.models.Utilisateur;
+import com.ecam.clickup.repositories.IdeeRepository;
+import com.ecam.clickup.repositories.IdeeValideeRepository;
+import com.ecam.clickup.repositories.ImageRepository;
+
+@Service
+public class IdeeValideeService {
+
+    public static final String STATUT_EN_ATTENTE = "EN_ATTENTE";
+    public static final String STATUT_VALIDEE = "VALIDEE";
+
+    private final IdeeValideeRepository ideeValideeRepository;
+    private final IdeeRepository ideeRepository;
+    private final UtilisateurService utilisateurService;
+    private final ImageService imageService;
+    private final ImageRepository imageRepository;
+
+    public IdeeValideeService(
+            IdeeValideeRepository ideeValideeRepository,
+            IdeeRepository ideeRepository,
+            UtilisateurService utilisateurService,
+            ImageService imageService,
+            ImageRepository imageRepository) {
+        this.ideeValideeRepository = ideeValideeRepository;
+        this.ideeRepository = ideeRepository;
+        this.utilisateurService = utilisateurService;
+        this.imageService = imageService;
+        this.imageRepository = imageRepository;
+    }
+
+    private boolean estAdmin(Utilisateur utilisateur) {
+        return utilisateur != null && "ADMIN".equalsIgnoreCase(utilisateur.getRole());
+    }
+
+    private Utilisateur verifierAdmin(Long userId) {
+        Utilisateur utilisateur = utilisateurService.getById(userId);
+        if (!estAdmin(utilisateur)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé aux administrateurs.");
+        }
+        return utilisateur;
+    }
+
+    private void verifierChamps(IdeeValidee idee) {
+        if (idee.getTitre() == null || idee.getTitre().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le titre est obligatoire.");
+        }
+        if (idee.getDescription() == null || idee.getDescription().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La description est obligatoire.");
+        }
+        if (idee.getDateDebut() != null && idee.getDateFin() != null
+                && idee.getDateFin().isBefore(idee.getDateDebut())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La date de fin ne peut pas être antérieure à la date de début.");
+        }
+        if (idee.getDateDebut() == null && idee.getDateFin() != null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Impossible de définir une date de fin sans date de début.");
+        }
+    }
+
+    private IdeeValidee remplirImageUrl(IdeeValidee idee) {
+        if (idee.getCheminImage() != null && !idee.getCheminImage().isBlank()) {
+            idee.setImageUrl("/api/idees-validees/" + idee.getId() + "/image");
+        }
+        return idee;
+    }
+
+    // Liste adaptée au rôle :
+    // - ADMIN : EN_ATTENTE en premier (en gris côté front), puis VALIDEE
+    // - ELEVE : uniquement VALIDEE
+    public List<IdeeValidee> listerPourUtilisateur(Long userId) {
+        Utilisateur utilisateur = utilisateurService.getById(userId);
+        List<IdeeValidee> resultat = new ArrayList<>();
+
+        if (estAdmin(utilisateur)) {
+            resultat.addAll(ideeValideeRepository.findByStatutOrderByIdDesc(STATUT_EN_ATTENTE));
+        }
+        resultat.addAll(ideeValideeRepository.findByStatutOrderByDateValidationDesc(STATUT_VALIDEE));
+
+        resultat.forEach(this::remplirImageUrl);
+        return resultat;
+    }
+
+    // Création directe par l'administration (sans passer par l'urne ->
+    // directement VALIDEE)
+    public IdeeValidee creerDirectementParAdmin(IdeeValidee donnees, Long adminId) {
+        Utilisateur admin = verifierAdmin(adminId);
+        verifierChamps(donnees);
+
+        donnees.setId(null);
+        donnees.setIdee(null);
+        donnees.setStatut(STATUT_VALIDEE);
+        donnees.setDateValidation(LocalDateTime.now());
+        donnees.setAdmin(admin);
+
+        return remplirImageUrl(ideeValideeRepository.save(donnees));
+    }
+
+    // Passer une idée de EN_ATTENTE à VALIDEE
+    public IdeeValidee valider(Long id, Long adminId) {
+        Utilisateur admin = verifierAdmin(adminId);
+
+        IdeeValidee existante = ideeValideeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Idée introuvable."));
+
+        existante.setStatut(STATUT_VALIDEE);
+        existante.setDateValidation(LocalDateTime.now());
+        existante.setAdmin(admin);
+
+        return remplirImageUrl(ideeValideeRepository.save(existante));
+    }
+
+    // Modifier les informations (titre, description, dates, lieu)
+    public IdeeValidee modifier(Long id, IdeeValidee modifications, Long adminId) {
+        verifierAdmin(adminId);
+        verifierChamps(modifications);
+
+        IdeeValidee existante = ideeValideeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Idée introuvable."));
+
+        existante.setTitre(modifications.getTitre());
+        existante.setDescription(modifications.getDescription());
+        existante.setDateDebut(modifications.getDateDebut());
+        existante.setDateFin(modifications.getDateFin());
+        existante.setLieu(modifications.getLieu());
+
+        return remplirImageUrl(ideeValideeRepository.save(existante));
+    }
+
+    // Supprimer une idée (en attente ou validée)
+    public void supprimer(Long id, Long adminId) {
+        verifierAdmin(adminId);
+
+        if (!ideeValideeRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Idée introuvable.");
+        }
+        ideeValideeRepository.deleteById(id);
+    }
+
+    // Associer / remplacer une image sur une idée validée (Admin uniquement)
+    public IdeeValidee associerImage(Long id, MultipartFile fichier, Long adminId) throws IOException {
+        verifierAdmin(adminId);
+
+        IdeeValidee existante = ideeValideeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Idée introuvable."));
+
+        String nomFichier = imageService.sauvegarderFichierImage(fichier);
+        existante.setCheminImage(nomFichier);
+
+        return remplirImageUrl(ideeValideeRepository.save(existante));
+    }
+
+    // Récupérer les octets de l'image (un élève ne peut pas voir l'image d'une
+    // idée EN_ATTENTE)
+    public byte[] recupererImage(Long id, Long userId) throws IOException {
+        IdeeValidee existante = ideeValideeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Idée introuvable."));
+
+        if (!STATUT_VALIDEE.equals(existante.getStatut())) {
+            verifierAdmin(userId);
+        }
+
+        return imageService.recupererFichierParNom(existante.getCheminImage());
+    }
+
+    // Prêt pour VoteService : transfère automatiquement une idée de l'urne dès
+    // que le score seuil est atteint
+    public IdeeValidee transfererDepuisUrne(Idee idee) {
+        if (idee == null || idee.getId() == null) {
+            throw new IllegalArgumentException("Idée invalide.");
+        }
+        if (ideeValideeRepository.existsByIdeeId(idee.getId())) {
+            return null; // Déjà envoyée à l'administration, on évite le doublon
+        }
+
+        IdeeValidee nouvelle = new IdeeValidee();
+        nouvelle.setTitre(idee.getTitre());
+        nouvelle.setDescription(idee.getDescription());
+        nouvelle.setStatut(STATUT_EN_ATTENTE);
+        nouvelle.setScoreFinal(idee.getScoreUp() - idee.getScoreDown());
+        nouvelle.setIdee(idee);
+
+        // Si l'idée de l'urne avait une image, on reprend son fichier
+        imageRepository.findByIdeeId(idee.getId())
+                .stream()
+                .findFirst()
+                .ifPresent(img -> nouvelle.setCheminImage(img.getCheminFichier()));
+
+        return ideeValideeRepository.save(nouvelle);
+    }
+
+    // Cœur du transfert : prend au maximum les 3 meilleures idées à score > 0
+    private List<IdeeValidee> executerTransfertTop3() {
+        List<Idee> meilleures = ideeRepository.findTopIdeesEligibles(PageRequest.of(0, 3));
+        List<IdeeValidee> transferees = new ArrayList<>();
+
+        for (Idee idee : meilleures) {
+            IdeeValidee creee = transfererDepuisUrne(idee);
+            if (creee != null) {
+                transferees.add(remplirImageUrl(creee));
+            }
+        }
+        return transferees;
+    }
+
+    // Automatique : tous les 25 du mois à 00h00 (heure de Bruxelles)
+    // Format cron : seconde minute heure jour-du-mois mois jour-de-la-semaine
+    @Scheduled(cron = "0 0 0 25 * *", zone = "Europe/Brussels")
+    public void transfertMensuelAutomatique() {
+        List<IdeeValidee> transferees = executerTransfertTop3();
+        System.out.println("Transfert automatique du 25 : " + transferees.size() + " idée(s) envoyée(s) en attente.");
+    }
+
+    // Manuel : appelé par le bouton Admin dans le frontend (tests /
+    // déclenchement anticipé)
+    public List<IdeeValidee> transfererTop3ParAdmin(Long adminId) {
+        verifierAdmin(adminId);
+        return executerTransfertTop3();
+    }
+}

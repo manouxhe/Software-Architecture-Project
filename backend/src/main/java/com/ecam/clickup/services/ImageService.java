@@ -101,4 +101,37 @@ public class ImageService {
 
         return Files.readAllBytes(chemin);
     }
+
+    public String sauvegarderFichierImage(MultipartFile fichier) throws IOException {
+        if (fichier == null || fichier.isEmpty()) {
+            throw new IllegalArgumentException("Le fichier est vide.");
+        }
+        if (fichier.getContentType() == null || !fichier.getContentType().startsWith("image/")) {
+            throw new IllegalArgumentException("Le fichier doit être une image.");
+        }
+
+        Path dossier = Paths.get(uploadDir);
+        Files.createDirectories(dossier);
+
+        String nomOriginal = fichier.getOriginalFilename();
+        String extension = (nomOriginal != null && nomOriginal.contains("."))
+                ? nomOriginal.substring(nomOriginal.lastIndexOf("."))
+                : "";
+
+        String nomFichier = UUID.randomUUID() + extension;
+        fichier.transferTo(dossier.resolve(nomFichier));
+
+        return nomFichier;
+    }
+
+    public byte[] recupererFichierParNom(String nomFichier) throws IOException {
+        if (nomFichier == null || nomFichier.isBlank()) {
+            throw new IllegalArgumentException("Aucune image associée.");
+        }
+        Path chemin = Paths.get(uploadDir).resolve(nomFichier);
+        if (!Files.exists(chemin)) {
+            throw new IllegalArgumentException("Fichier image introuvable.");
+        }
+        return Files.readAllBytes(chemin);
+    }
 }

@@ -1,6 +1,8 @@
 package com.ecam.clickup.repositories;
 
-import com.ecam.clickup.models.Idee;
+import java.time.LocalDateTime;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -8,14 +10,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
-import java.util.List;
+import com.ecam.clickup.models.Idee;
 
 @Repository
 public interface IdeeRepository extends JpaRepository<Idee, Long> {
 
     // pour chaque filtre Tri par (scoreUp - scoreDown)
-    
+
     // Sans filtre
     @Query("SELECT i FROM Idee i ORDER BY (i.scoreUp - i.scoreDown) DESC")
     Page<Idee> findAllTrieesParScore(Pageable pageable);
@@ -30,19 +31,27 @@ public interface IdeeRepository extends JpaRepository<Idee, Long> {
 
     // Filtre croisé : Catégorie ET Année
     @Query("SELECT i FROM Idee i WHERE i.categorie = :categorie AND i.anneeConcernee = :annee ORDER BY (i.scoreUp - i.scoreDown) DESC")
-    Page<Idee> findByCategorieAndAnneeTrieesParScore(@Param("categorie") String categorie, @Param("annee") String annee, Pageable pageable);
-
-
+    Page<Idee> findByCategorieAndAnneeTrieesParScore(@Param("categorie") String categorie, @Param("annee") String annee,
+            Pageable pageable);
 
     // Compter les idées d'un auteur depuis une certaine date (ex: 7 jours)
     long countByAuteurIdAndDateCreationAfter(Long auteurId, LocalDateTime dateLimite);
 
-    //Chercher les idées récentes d'une catégorie
+    // Chercher les idées récentes d'une catégorie
     List<Idee> findByCategorieAndDateCreationAfter(String categorie, LocalDateTime dateLimite);
 
-    // GÉNÉRATION PDF 
+    // GÉNÉRATION PDF
 
     // Extraction du Top 10 sur une période donnée
     @Query("SELECT i FROM Idee i WHERE i.dateCreation >= :dateDebut ORDER BY (i.scoreUp - i.scoreDown) DESC")
     List<Idee> findTopIdeesPourRapportPdf(@Param("dateDebut") LocalDateTime dateDebut, Pageable pageable);
+
+    // Top idées à score strictement positif pas encore envoyées à l'administration
+    @Query("""
+                SELECT i FROM Idee i
+                WHERE (i.scoreUp - i.scoreDown) > 0
+                  AND NOT EXISTS (SELECT 1 FROM IdeeValidee iv WHERE iv.idee.id = i.id)
+                ORDER BY (i.scoreUp - i.scoreDown) DESC
+            """)
+    List<Idee> findTopIdeesEligibles(Pageable pageable);
 }

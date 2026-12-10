@@ -2,6 +2,8 @@ package com.ecam.clickup.models;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -11,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 @Entity
 @Table(name = "idee_validee")
@@ -47,6 +50,7 @@ public class IdeeValidee {
     private LocalDateTime dateValidation;
 
     // Lien optionnel vers la table Idee (null si créée directement par l'admin)
+    @JsonIgnore
     @OneToOne
     @JoinColumn(name = "idee_id", unique = true, nullable = true)
     private Idee idee;
@@ -55,6 +59,18 @@ public class IdeeValidee {
     @ManyToOne
     @JoinColumn(name = "admin_id", nullable = true)
     private Utilisateur admin;
+
+    @Transient
+    private String imageUrl;
+
+    // Et ses getter / setter en bas de la classe :
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
 
     // Constructeur vide obligatoire pour JPA
     public IdeeValidee() {

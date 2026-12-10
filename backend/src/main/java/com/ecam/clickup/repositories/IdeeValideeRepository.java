@@ -20,4 +20,7 @@ public interface IdeeValideeRepository extends JpaRepository<IdeeValidee, Long> 
 
     // Vérifier si une idée de l'urne a déjà été envoyée (évite les doublons)
     boolean existsByIdeeId(Long ideeId);
+
+    // Trier les idées en attente (qui n'ont pas encore de dateValidation)
+    List<IdeeValidee> findByStatutOrderByIdDesc(String statut);
 }

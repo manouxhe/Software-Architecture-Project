@@ -1,19 +1,20 @@
 package com.ecam.clickup;
 
-import com.ecam.clickup.client.EmbeddingClient;
-import com.ecam.clickup.repositories.UtilisateurRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+import com.ecam.clickup.repositories.UtilisateurRepository;
 
 @SpringBootApplication
+@EnableScheduling
 public class ClickupApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(ClickupApplication.class, args);
     }
-
 
     // Le test qui va s'exécuter au démarrage
     @Bean
@@ -30,13 +31,13 @@ public class ClickupApplication {
         };
     }
     /*
-    @Bean
-    CommandLineRunner testEmbedding(EmbeddingClient client) {
-        return args -> {
-            float[] v = client.embed("Plus de prises à la bibli");
-            System.out.println("Taille du vecteur : " + v.length);
-        };
-    }
-
+     * @Bean
+     * CommandLineRunner testEmbedding(EmbeddingClient client) {
+     * return args -> {
+     * float[] v = client.embed("Plus de prises à la bibli");
+     * System.out.println("Taille du vecteur : " + v.length);
+     * };
+     * }
+     * 
      */
 }

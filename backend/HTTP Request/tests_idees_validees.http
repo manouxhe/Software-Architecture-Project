@@ -1,0 +1,59 @@
+### Connexion en tant qu'ADMIN (crée le cookie de session)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "27000@ecam.be",
+  "motDePasse": "admin123"
+}
+
+### Créer directement une idée validée (avec dates)
+POST http://localhost:8080/api/idees-validees
+Content-Type: application/json
+
+{
+  "titre": "Tournoi de foot inter-classes",
+  "description": "Tournoi amical organisé dans la cour principale.",
+  "dateDebut": "2026-05-15T12:30:00",
+  "dateFin": "2026-05-15T16:00:00",
+  "lieu": "Terrain principal"
+}
+
+### Lister les idées validées (doit renvoyer celle qu'on vient de créer)
+GET http://localhost:8080/api/idees-validees
+
+### Modifier l'idée #1 (remplace 1 par l'ID reçu)
+PUT http://localhost:8080/api/idees-validees/1
+Content-Type: application/json
+
+{
+  "titre": "Grand tournoi de foot ECAM",
+  "description": "Inscriptions ouvertes jusqu'à vendredi.",
+  "dateDebut": "2026-05-15T13:00:00",
+  "dateFin": null,
+  "lieu": "Terrain principal"
+}
+
+### Connexion en tant qu'ELEVE pour vérifier la sécurité
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "23346@ecam.be",
+  "motDePasse": "manar123"
+}
+
+### Un élève essaie de créer -> doit renvoyer 403 Forbidden
+POST http://localhost:8080/api/idees-validees
+Content-Type: application/json
+
+{
+  "titre": "Test interdit",
+  "description": "Un élève ne doit pas pouvoir créer ici."
+}
+
+### Se reconnecter en ADMIN puis supprimer l'idée #1 (doit renvoyer 204 No Content)
+DELETE http://localhost:8080/api/idees-validees/1
+
+### Déclencher le transfert du Top 3 manuellement (Admin uniquement)
+POST http://localhost:8080/api/idees-validees/transferer-top
