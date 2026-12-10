@@ -8,7 +8,7 @@ Logo à inserer ici
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg?style=for-the-badge)](./LICENSE)
 
-**Fonctionnalités :**
+## Fonctionnalités :
 
 L'application s'articule autour de **deux espaces distincts** selon le profil de l'utilisateur :
 
@@ -22,7 +22,7 @@ L'application s'articule autour de **deux espaces distincts** selon le profil de
 - **Interface dédiée :** Vue spécifique réservée aux modérateurs avec des contrôles d'administration adaptés.
 - **Suppression et régulation :** Droit de supprimer une idée publiée (avec sélection d'un motif de modération) afin de garantir la pertinence et le respect des règles de la plateforme.
 
-### Fonctionnalités transversales
+### Autre fonctionnalité
 - **Synthèse et notifications par e-mail :** Envoi automatisé d'un récapitulatif périodique présentant les idées soumises et leur indice de popularité.
 ---
 
@@ -60,18 +60,73 @@ L'objectif de ce projet est de concevoir une plateforme collaborative centralis�
 * 📄 **[Documentation Frontend](./frontend/README.md)**
 * ⚙️ **[Documentation Backend ](./backend/README.md)** 
 
-
-## Installation locale
-
-*À compléter...*
-
 ## Prérequis au bon fonctionnement du site
 
-*À compléter...*
+Avant de lancer l'application localement, assurez-vous de disposer des environnements suivants sur votre machine :
+
+* **Docker & Docker Compose** (recommandé pour orchestrer l'ensemble des services)
+* **Java** (pour le backend Spring Boot)
+* **Node.js** & **npm** (pour le frontend Next.js et le service de traitement)
+
+### Installation des dépendances du service IA (LLM & traitement d'images)
+Si vous installez les dépendances manuellement en dehors de Docker, exécutez les commandes suivantes dans votre terminal :
+
+#### 1. Dépendances Python
+```bash
+pip install groq
+python -m pip install fastapi uvicorn groq
+```
+
+#### 2. Dépendances Node.js
+```bash
+npm install express
+npm install @google/genai
+npm install sharp
+npm install -D @types/sharp
+```
 
 ## Obtention des clés API
 
-*À compléter...*
+Pour activer le filtrage automatique des idées et le traitement d'images par intelligence artificielle, vous devez générer deux clés API gratuites et les renseigner dans votre fichier **.env**.
+
+### 1. Configuration dans le projet
+À la racine du projet , créez un fichier `.env`
+
+### 2. Clé API Groq (Modération textuelle via LLM)
+1. Rendez-vous sur la console **[Groq](https://console.groq.com/login)** et connectez-vous avec votre compte.
+2. Dans le menu, ouvrez l'onglet **API Keys**
+3. Cliquez sur le bouton **Create API Key**,attribuez un nom à votre clé (par exemple: ClickUp-LLM) et validez.
+4. Copiez immédiatement la clé générée (attention: elle ne sera plus affichée par la suite)
+5. Allez dans le fichier **.env** crée et ajouter votre clé en respectant cette règle d'écriture
+
+```env
+GROQ_API_KEY=votre_cle_groq_ici
+```
+
+### 3. Clé API Google Gemini (Fallback pour la modération textuelle et modération pour les images)
+1. Accédez à **[Google AI Studio](https://aistudio.google.com/)** et connectez-vous avec votre compte Google.
+2. Cliquez sur **Get API key** dans le menu de gauche.
+3. Sélectionnez **Create API key** (en l'associant à un projet Google Cloud existant ou en en créant un nouveau).
+4. Copiez la clé générée
+5. Allez dans le fichier **.env** crée et ajouter votre clé en respectant cette règle d'écriture
+
+```env
+GEMINI_API_KEY=votre_cle_groq_ici
+```
+
+### .env final
+Le **.env** est censé ressembler à ceci:
+
+```env
+GROQ_API_KEY=votre_cle_groq_ici
+GEMINI_API_KEY=votre_cle_gemini_ici
+```
+
+## Installation locale
+
+```bash
+git clone https://github.com/manouxhe/Software-Architecture-Project.git
+```
 
 ## Fonctionnement du site
 
@@ -103,4 +158,10 @@ L'objectif de ce projet est de concevoir une plateforme collaborative centralis�
 
 ## Notre équipe
 
-*À compléter...*
+| Nom | Rôle |
+| :--- | :--- |
+| Ayoub Aberkane | Backend (database) |
+| Manar El Kadi | Backend (algo et image) |
+| NOMENA RAMAROJAONA IANDRY | Frontend |
+| Charlotte Tassin | Backend (algo de similarité) |
+| Saâdi Kenza | Backend (LLM) |
