@@ -1,40 +1,81 @@
-<<<<<<< HEAD
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Logo à inserer ici
 
-## Getting Started
+## ClickUp
+![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-red.svg?style=for-the-badge)](./LICENSE)
 
-First, run the development server:
+**Fonctionnalités :**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Table des matières
+* [Objectif](#objectif)
+* [Vue d'ensemble](#vue-densemble)
+* [Installation locale](#installation-locale)
+* [Prérequis au bon fonctionnement du site](#prérequis-au-bon-fonctionnement-du-site)
+* [Obtention des clés API](#obtention-des-clés-api)
+* [Fonctionnement du site](#fonctionnement-du-site)
+* [Parcours utilisateur](#parcours-utilisateur)
+* [Base de données](#base-de-données)
+* [Architecture et flux](#architecture-et-flux)
+* [Lancer le site web](#lancer-le-site-web)
+* [Organisation du dépôt](#organisation-du-dépôt)
+* [Recommandations d'amélioration](#recommandations-damélioration)
+* [Notre équipe](#notre-équipe)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Objectif
 
-## Learn More
+*À compléter...*
 
-To learn more about Next.js, take a look at the following resources:
+## Vue d'ensemble
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+*À compléter...*
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Installation locale
 
-## Deploy on Vercel
+*À compléter...*
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Prérequis au bon fonctionnement du site
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-=======
-# Software-Quality-Project
->>>>>>> a79a8b319d832e7e25679d1f8fc369b678544e2d
+*À compléter...*
+
+## Obtention des clés API
+
+*À compléter...*
+
+## Fonctionnement du site
+
+*À compléter...*
+
+## Parcours utilisateur
+
+*À compléter...*
+
+## Base de données
+
+*À compléter...*
+
+## Architecture et flux
+
+*À compléter...*
+
+## Lancer le site web
+
+*À compléter...*
+
+## Organisation du dépôt
+
+*À compléter...*
+
+## Recommandations d'amélioration
+
+*À compléter...*
+
+## Notre équipe
+
+*À compléter...*
