@@ -64,16 +64,32 @@ export default function IdeesValideesPage() {
       if (!res.ok) {
         throw new Error("Impossible de déclencher le transfert du Top 3.");
       }
-      const transferees: IdeeValidee[] = await res.json();
 
-      if (transferees.length === 0) {
+      const data: {
+        ideesTransferees: IdeeValidee[];
+        rapportEnvoye: boolean;
+        erreurEmail?: string | null;
+      } = await res.json();
+
+      if (data.ideesTransferees.length === 0) {
         afficherMessage(
-          "Aucune nouvelle idée éligible (score strictement positif requis).",
+          "Aucune nouvelle idée éligible (score strictement positif requis). Aucun rapport PDF ni email envoyé.",
         );
       } else {
-        afficherMessage(
-          `${transferees.length} idée(s) transférée(s) en attente de validation.`,
-        );
+        if (data.rapportEnvoye) {
+          afficherMessage(
+            `${data.ideesTransferees.length} idée(s) transférée(s) en attente et rapport PDF envoyé par email.`,
+          );
+        } else {
+          afficherMessage(
+            `${data.ideesTransferees.length} idée(s) transférée(s) en attente.`,
+          );
+          setErreur(
+            `Le transfert a réussi, mais l'envoi du rapport par email a échoué : ${
+              data.erreurEmail ?? "erreur inconnue"
+            }`,
+          );
+        }
         await chargerIdeesValidees();
       }
     } catch (err) {

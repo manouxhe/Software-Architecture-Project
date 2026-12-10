@@ -18,6 +18,7 @@ import com.ecam.clickup.models.Utilisateur;
 import com.ecam.clickup.repositories.IdeeRepository;
 import com.ecam.clickup.repositories.IdeeValideeRepository;
 import com.ecam.clickup.repositories.ImageRepository;
+import com.ecam.clickup.dto.TransfertTopResponse;
 
 @Service
 public class IdeeValideeService {
@@ -30,18 +31,24 @@ public class IdeeValideeService {
     private final UtilisateurService utilisateurService;
     private final ImageService imageService;
     private final ImageRepository imageRepository;
+    private final RapportPdfService rapportPdfService;
+    private final EmailService emailService;
 
     public IdeeValideeService(
             IdeeValideeRepository ideeValideeRepository,
             IdeeRepository ideeRepository,
             UtilisateurService utilisateurService,
             ImageService imageService,
-            ImageRepository imageRepository) {
+            ImageRepository imageRepository,
+            RapportPdfService rapportPdfService,
+            EmailService emailService) {
         this.ideeValideeRepository = ideeValideeRepository;
         this.ideeRepository = ideeRepository;
         this.utilisateurService = utilisateurService;
         this.imageService = imageService;
         this.imageRepository = imageRepository;
+        this.rapportPdfService = rapportPdfService;
+        this.emailService = emailService;
     }
 
     private boolean estAdmin(Utilisateur utilisateur) {
@@ -207,8 +214,10 @@ public class IdeeValideeService {
         return ideeValideeRepository.save(nouvelle);
     }
 
-    // Cœur du transfert : prend au maximum les 3 meilleures idées à score > 0
-    private List<IdeeValidee> executerTransfertTop3() {
+    // Cœur du transfert : prend au maximum les 3 meilleures idées à score > 0,
+    // puis génère le PDF et envoie l'email UNIQUEMENT s'il y a au moins 1 idée
+    // transférée
+    private TransfertTopResponse executerTransfertTop3() {
         List<Idee> meilleures = ideeRepository.findTopIdeesEligibles(PageRequest.of(0, 3));
         List<IdeeValidee> transferees = new ArrayList<>();
 
@@ -218,21 +227,63 @@ public class IdeeValideeService {
                 transferees.add(remplirImageUrl(creee));
             }
         }
-        return transferees;
+
+        // 0 idée éligible -> ni PDF, ni email
+        if (transferees.isEmpty()) {
+            return new TransfertTopResponse(transferees, false, null);
+        }
+
+        boolean rapportEnvoye = false;
+        String erreurEmail = null;
+        try {
+            byte[] pdf = rapportPdfService.genererRapportTopIdees(transferees);
+            emailService.envoyerRapportMensuel(transferees, pdf);
+            rapportEnvoye = true;
+        } catch (Exception e) {
+            erreurEmail = e.getMessage();
+            System.err.println("Erreur lors de la génération/envoi du rapport PDF : " + e.getMessage());
+        }
+
+        return new TransfertTopResponse(transferees, rapportEnvoye, erreurEmail);
     }
 
     // Automatique : tous les 25 du mois à 00h00 (heure de Bruxelles)
-    // Format cron : seconde minute heure jour-du-mois mois jour-de-la-semaine
     @Scheduled(cron = "0 0 0 25 * *", zone = "Europe/Brussels")
     public void transfertMensuelAutomatique() {
-        List<IdeeValidee> transferees = executerTransfertTop3();
-        System.out.println("Transfert automatique du 25 : " + transferees.size() + " idée(s) envoyée(s) en attente.");
+        TransfertTopResponse resultat = executerTransfertTop3();
+        if (resultat.ideesTransferees().isEmpty()) {
+            System.out.println("Transfert automatique du 25 : 0 idée éligible, aucun rapport envoyé.");
+        } else {
+            System.out.println("Transfert automatique du 25 : "
+                    + resultat.ideesTransferees().size()
+                    + " idée(s) envoyée(s) en attente. Rapport PDF envoyé par email : "
+                    + resultat.rapportEnvoye());
+        }
     }
 
     // Manuel : appelé par le bouton Admin dans le frontend (tests /
     // déclenchement anticipé)
-    public List<IdeeValidee> transfererTop3ParAdmin(Long adminId) {
+    public TransfertTopResponse transfererTop3ParAdmin(Long adminId) {
         verifierAdmin(adminId);
         return executerTransfertTop3();
+    }
+
+    // Aperçu PDF basé sur les idées en attente (ou les plus récentes validées si
+    // aucune en attente)
+    public byte[] genererApercuRapportPdf(Long adminId) {
+        verifierAdmin(adminId);
+
+        List<IdeeValidee> candidates = ideeValideeRepository.findByStatutOrderByIdDesc(STATUT_EN_ATTENTE);
+        if (candidates.isEmpty()) {
+            candidates = ideeValideeRepository.findByStatutOrderByDateValidationDesc(STATUT_VALIDEE);
+        }
+        if (candidates.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Aucune idée disponible pour générer un aperçu PDF.");
+        }
+
+        List<IdeeValidee> top3 = candidates.stream().limit(3).toList();
+        return rapportPdfService.genererRapportTopIdees(top3);
     }
 }

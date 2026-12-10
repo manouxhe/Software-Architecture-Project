@@ -19,9 +19,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.HttpHeaders;
 
 import com.ecam.clickup.models.IdeeValidee;
 import com.ecam.clickup.services.IdeeValideeService;
+import com.ecam.clickup.dto.TransfertTopResponse;
 
 @RestController
 @RequestMapping("/api/idees-validees")
@@ -107,10 +109,21 @@ public class IdeeValideeController {
     }
 
     // POST /api/idees-validees/transferer-top (Admin uniquement)
-    // Déclenche manuellement le transfert des 3 meilleures idées (score > 0) en
-    // statut EN_ATTENTE
+    // Déclenche manuellement le transfert du Top 3 (score > 0) + génération PDF +
+    // envoi email
     @PostMapping("/transferer-top")
-    public List<IdeeValidee> transfererTop(@SessionAttribute("userId") Long userId) {
+    public TransfertTopResponse transfererTop(@SessionAttribute("userId") Long userId) {
         return ideeValideeService.transfererTop3ParAdmin(userId);
+    }
+
+    // GET /api/idees-validees/rapport-apercu (Admin uniquement)
+    // Ouvre un aperçu du rapport PDF directement dans le navigateur
+    @GetMapping("/rapport-apercu")
+    public ResponseEntity<byte[]> apercuRapportPdf(@SessionAttribute("userId") Long userId) {
+        byte[] pdf = ideeValideeService.genererApercuRapportPdf(userId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"apercu-rapport-idees.pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 }

@@ -9,9 +9,19 @@ services:
     environment:
       - EMBEDDING_URL=http://embedding-service:8000
       - LLM_URL=http://llm-service:3001
+      - MAIL_HOST=${MAIL_HOST:-mailpit}
+      - MAIL_PORT=${MAIL_PORT:-1025}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      - MAIL_SMTP_AUTH=${MAIL_SMTP_AUTH:-false}
+      - MAIL_STARTTLS=${MAIL_STARTTLS:-false}
+      - MAIL_FROM=${MAIL_FROM:-noreply@clickup-ecam.be}
+      - REPORT_RECIPIENT_EMAIL=${REPORT_RECIPIENT_EMAIL:-administration@ecam.be}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
     depends_on:
       - embedding-service
       - llm-service
+      - mailpit
 
   frontend:
     build:
@@ -38,3 +48,9 @@ services:
       - "3001:3001"
     env_file:
       - .env
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025" # Serveur SMTP interne
+      - "8025:8025" # Interface web de réception des emails
