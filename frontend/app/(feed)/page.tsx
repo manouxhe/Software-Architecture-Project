@@ -134,14 +134,21 @@ export default function Home() {
             }}
           />
         )}
-        {ideeASupprimer && (
-          <DeletePost
-            postId={`#PUB-${ideeASupprimer.id}`}
-            postTitle={ideeASupprimer.titre}
-            username={ideeASupprimer.auteur.email}
-            onClose={() => setIdeeASupprimer(null)}
-          />
-        )}
+          {ideeASupprimer && (
+              <DeletePost
+                  postId={`#PUB-${ideeASupprimer.id}`}
+                  ideeId={ideeASupprimer.id}
+                  postTitle={ideeASupprimer.titre}
+                  username={ideeASupprimer.auteur.email}
+                  onClose={() => setIdeeASupprimer(null)}
+                  onSuccess={() => {
+                      setIdeeASupprimer(null);
+                      setMessage("L'idée a été supprimée.");
+                      chargerIdees(searchQuery);
+                      setTimeout(() => setMessage(null), 4000);
+                  }}
+              />
+          )}
       </main>
     </>
   );

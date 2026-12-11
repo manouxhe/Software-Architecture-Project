@@ -12,10 +12,10 @@ const REACTIONS: { key: ReactionKey; emoji: string; label: string }[] = [
 ];
 
 const DEFAULT_REACTIONS: Record<ReactionKey, number> = {
-  like: 38,
-  love: 14,
-  light: 45,
-  party: 8,
+  like: 0,
+  love: 0,
+  light: 0,
+  party: 0,
 };
 
 const STATUS_STYLES = {

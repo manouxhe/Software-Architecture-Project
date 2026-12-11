@@ -7,9 +7,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import com.ecam.clickup.repositories.ImageRepository;
+import com.ecam.clickup.repositories.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClientException;
 
 import com.ecam.clickup.client.EmbeddingClient;
@@ -18,14 +19,14 @@ import com.ecam.clickup.dto.IdeeSimilaire;
 import com.ecam.clickup.exceptions.IdeesSimilairesException;
 import com.ecam.clickup.models.Idee;
 import com.ecam.clickup.models.Utilisateur;
-import com.ecam.clickup.repositories.IdeeRepository;
-import com.ecam.clickup.repositories.ImageRepository;
 
 @Service
 public class IdeeService {
     private final IdeeRepository ideeRepository;
     private final UtilisateurService utilisateurService;
     private final ImageRepository imageRepository;
+    private final VoteRepository voteRepository;
+    private final ReactionRepository reactionRepository;
     private final EmbeddingClient embeddingClient;
     private final float seuil;
     private final int maxParSemaine;
@@ -33,7 +34,7 @@ public class IdeeService {
 
     public IdeeService(
             IdeeRepository ideeRepository,
-            UtilisateurService utilisateurService, ImageRepository imageRepository,
+            UtilisateurService utilisateurService, ImageRepository imageRepository, VoteRepository voteRepository, ReactionRepository reactionRepository,
             EmbeddingClient embeddingClient,
             ProfanityClient profanityClient,
             @Value("${ideas.similarity-threshold}") float seuil,
@@ -41,6 +42,8 @@ public class IdeeService {
         this.ideeRepository = ideeRepository;
         this.utilisateurService = utilisateurService;
         this.imageRepository = imageRepository;
+        this.voteRepository = voteRepository;
+        this.reactionRepository = reactionRepository;
         this.embeddingClient = embeddingClient;
         this.profanityClient = profanityClient;
         this.seuil = seuil;
@@ -163,7 +166,16 @@ public class IdeeService {
         return ideeRepository.save(idee);
     }
 
-    private void supprimerIdee(Idee idee) {
+
+    //Transactional garantit que tout soit suppprimé ou rien si ça plante
+    @Transactional
+    public void supprimer(Long id, String raison) {
+        Idee idee = ideeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Idée introuvable."));
+
+        voteRepository.deleteByIdeeId(id);
+        reactionRepository.deleteByIdeeId(id);
+        imageRepository.deleteByIdeeId(id);
         ideeRepository.delete(idee);
     }
 

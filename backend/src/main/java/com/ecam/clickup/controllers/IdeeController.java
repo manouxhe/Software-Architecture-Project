@@ -3,15 +3,10 @@ package com.ecam.clickup.controllers;
 
 import java.util.List;
 
+import com.ecam.clickup.dto.SuppressionRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClientResponseException;
 
 import com.ecam.clickup.dto.IdeeSimilaire;
@@ -78,6 +73,15 @@ public class IdeeController {
     @GetMapping
     public List<Idee> getAll(@RequestParam(required = false) String q) {
         return ideeService.rechercher(q);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimer(
+            @PathVariable Long id,
+            @RequestBody(required = false) SuppressionRequest req) {
+
+        ideeService.supprimer(id, req != null ? req.raison() : null);
+        return ResponseEntity.noContent().build();   // 204 : supprimé, rien à renvoyer
     }
 
 
