@@ -29,15 +29,16 @@ L'application s'articule autour de **deux espaces distincts** selon le profil de
 ## Table des matières
 * [Objectif](#objectif)
 * [Vue d'ensemble](#vue-densemble)
-* [Installation locale](#installation-locale)
-* [Prérequis au bon fonctionnement du site](#prérequis-au-bon-fonctionnement-du-site)
-* [Obtention des clés API](#obtention-des-clés-api)
 * [Fonctionnement du site](#fonctionnement-du-site)
 * [Parcours utilisateur](#parcours-utilisateur)
 * [Base de données](#base-de-données)
 * [Architecture et flux](#architecture-et-flux)
+* [Prérequis au bon fonctionnement du site](#prérequis-au-bon-fonctionnement-du-site)
+* [Installation locale](#installation-locale)
+* [Obtention des clés API](#obtention-des-clés-api)
 * [Lancer le site web](#lancer-le-site-web)
 * [Organisation du dépôt](#organisation-du-dépôt)
+* [Dépannage](#dépannage)
 * [Recommandations d'amélioration](#recommandations-damélioration)
 * [Notre équipe](#notre-équipe)
 
@@ -58,7 +59,23 @@ L'objectif de ce projet est de concevoir une plateforme collaborative centralis�
 ### Documentation technique détaillée
 
 * 📄 **[Documentation Frontend](./frontend/README.md)**
-* ⚙️ **[Documentation Backend ](./backend/README.md)** 
+* ⚙️ **[Documentation Backend](./backend/README.md)** 
+
+## Fonctionnement du site
+
+*À compléter...*
+
+## Parcours utilisateur
+
+*À compléter...*
+
+## Base de données
+
+*À compléter...*
+
+## Architecture et flux
+
+*À compléter...*
 
 ## Prérequis au bon fonctionnement du site
 
@@ -85,12 +102,18 @@ npm install sharp
 npm install -D @types/sharp
 ```
 
+## Installation locale
+
+```bash
+git clone https://github.com/manouxhe/Software-Architecture-Project.git
+```
+
 ## Obtention des clés API
 
 Pour activer le filtrage automatique des idées et le traitement d'images par intelligence artificielle, vous devez générer deux clés API gratuites et les renseigner dans votre fichier **.env**.
 
 ### 1. Configuration dans le projet
-À la racine du projet , créez un fichier `.env`
+À la racine du projet ,créez un fichier `.env`
 
 ### 2. Clé API Groq (Modération textuelle via LLM)
 1. Rendez-vous sur la console **[Groq](https://console.groq.com/login)** et connectez-vous avec votre compte.
@@ -111,7 +134,7 @@ GROQ_API_KEY=votre_cle_groq_ici
 5. Allez dans le fichier **.env** crée et ajouter votre clé en respectant cette règle d'écriture
 
 ```env
-GEMINI_API_KEY=votre_cle_groq_ici
+GEMINI_API_KEY=votre_cle_gemini_ici
 ```
 
 ### .env final
@@ -122,33 +145,15 @@ GROQ_API_KEY=votre_cle_groq_ici
 GEMINI_API_KEY=votre_cle_gemini_ici
 ```
 
-## Installation locale
-
-```bash
-git clone https://github.com/manouxhe/Software-Architecture-Project.git
-```
-
-## Fonctionnement du site
-
-*À compléter...*
-
-## Parcours utilisateur
-
-*À compléter...*
-
-## Base de données
-
-*À compléter...*
-
-## Architecture et flux
-
-*À compléter...*
-
 ## Lancer le site web
 
 *À compléter...*
 
 ## Organisation du dépôt
+
+*À compléter...*
+
+## Dépannage
 
 *À compléter...*
 
@@ -162,6 +167,6 @@ git clone https://github.com/manouxhe/Software-Architecture-Project.git
 | :--- | :--- |
 | Ayoub Aberkane | Backend (database) |
 | Manar El Kadi | Backend (algo et image) |
-| NOMENA RAMAROJAONA IANDRY | Frontend |
+| Nomena Ramarojaona Iandry | Frontend |
 | Charlotte Tassin | Backend (algo de similarité) |
 | Saâdi Kenza | Backend (LLM) |
