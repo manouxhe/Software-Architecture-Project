@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { CATEGORIES, ANNEES, TOUS_LES_ELEVES } from "@/lib/constantes";
 
 interface CreatePostProps {
   username: string;
@@ -13,13 +14,10 @@ export default function CreatePost({
   username,
   onClose,
   onSuccess,
-  blocYear = ["BA1", "BA2", "BA3", "MA1", "MA2", "Tous les élèves"],
-  categories = [
-    "Vie étudiante",
-    "Infrastructure",
-    "Vie académique",
-    "Événements",
-  ],
+
+//l'opératuer ... est un opé qui met le contenu du tableau annee dans ce tableau -> sans qu'il yait [,...,...]
+ blocYear = [...ANNEES, TOUS_LES_ELEVES],
+ categories = CATEGORIES,
 }: CreatePostProps) {
   const [title, setTitle] = useState("");
   const [targetYear, setTargetYear] = useState(blocYear[0]);

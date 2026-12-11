@@ -18,11 +18,21 @@ public interface IdeeRepository extends JpaRepository<Idee, Long> {
 
     @Query("""
     SELECT i FROM Idee i
-    WHERE LOWER(i.titre) LIKE LOWER(CONCAT('%', :q, '%'))
-       OR LOWER(i.description) LIKE LOWER(CONCAT('%', :q, '%'))
+    WHERE (:q IS NULL
+           OR LOWER(i.titre) LIKE LOWER(CONCAT('%', :q, '%'))
+           OR LOWER(i.description) LIKE LOWER(CONCAT('%', :q, '%')))
+      AND (:categorie IS NULL OR i.categorie = :categorie)
+      AND (:toutesAnnees = true OR i.anneeConcernee IN :annees)
+    ORDER BY
+      CASE WHEN :tri = 'recent' THEN i.dateCreation ELSE NULL END DESC,
+      (i.scoreUp - i.scoreDown) DESC,
+      i.dateCreation DESC
     """)
-    List<Idee> rechercher(@Param("q") String q);
-    // pour chaque filtre Tri par (scoreUp - scoreDown)
+    List<Idee> filtrer(@Param("q") String q,
+                       @Param("categorie") String categorie,
+                       @Param("toutesAnnees") boolean toutesAnnees,
+                       @Param("annees") List<String> annees,
+                       @Param("tri") String tri);
 
     // Sans filtre
     @Query("SELECT i FROM Idee i ORDER BY (i.scoreUp - i.scoreDown) DESC")

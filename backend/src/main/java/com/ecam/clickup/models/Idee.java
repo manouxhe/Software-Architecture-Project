@@ -2,6 +2,7 @@ package com.ecam.clickup.models;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -36,6 +37,7 @@ public class Idee {
 
     // FK_auteur_id : Relie l'idée à un Utilisateur
     @ManyToOne
+    @JsonIgnore
     @JoinColumn(name = "auteur_id")
     private Utilisateur auteur;
     @jakarta.persistence.Transient

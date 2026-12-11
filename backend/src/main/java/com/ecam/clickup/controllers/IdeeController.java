@@ -71,8 +71,13 @@ public class IdeeController {
     }
 
     @GetMapping
-    public List<Idee> getAll(@RequestParam(required = false) String q) {
-        return ideeService.rechercher(q);
+    public List<Idee> getAll(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String categorie,
+            @RequestParam(required = false) String annee,
+            @RequestParam(defaultValue = "score") String tri) {
+
+        return ideeService.filtrer(q, categorie, annee, tri);
     }
 
     @DeleteMapping("/{id}")

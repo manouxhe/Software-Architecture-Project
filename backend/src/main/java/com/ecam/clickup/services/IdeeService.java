@@ -6,6 +6,7 @@ import java.time.Period;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 import com.ecam.clickup.repositories.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -183,10 +184,28 @@ public class IdeeService {
         return ideeRepository.findAll();
     }
 
-    public List<Idee> rechercher(String q) {
-        List<Idee> idees = (q == null || q.isBlank())
-                ? ideeRepository.findAll()
-                : ideeRepository.rechercher(q.trim());
+    private static final Map<String, List<String>> FILIERES_PAR_ANNEE = Map.of(
+            "BA3", List.of("3BC", "3BE", "3BM", "3BS"),
+            "MA1", List.of("4MAU", "4MCO", "4MEM", "4MEO", "4MGA", "4MIN", "4MIS"),
+            "MA2", List.of("5MAU", "5MCO", "5MEM", "5MEO", "5MGA", "5MIN", "5MIS"));
+
+    public List<Idee> filtrer(String q, String categorie, String annee, String tri) {
+        annee = vide(annee);
+        boolean toutesAnnees = (annee == null);
+
+        // Valeurs acceptées pour l'année : l'année elle-même, ses filières, et les idées pour tous
+        List<String> annees = new ArrayList<>();
+        if (toutesAnnees) {
+            annees.add("");   // jamais utilisée, mais SQL refuse un "IN ()" vide
+        } else {
+            annees.add(annee);
+            annees.addAll(FILIERES_PAR_ANNEE.getOrDefault(annee, List.of()));
+            annees.add("Tous les élèves");
+            annees.add("TOUS");
+        }
+
+        List<Idee> idees = ideeRepository.filtrer(
+                vide(q), vide(categorie), toutesAnnees, annees, tri);
 
         for (Idee idee : idees) {
             if (imageRepository.existsByIdeeId(idee.getId())) {
@@ -194,5 +213,9 @@ public class IdeeService {
             }
         }
         return idees;
+    }
+
+    private static String vide(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
     }
 }

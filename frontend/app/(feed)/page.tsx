@@ -5,151 +5,124 @@ import Navbar from "@/components/Navbar";
 import PostContainer from "@/components/PostContainer";
 import CreatePost from "@/components/CreatePost";
 import DeletePost from "@/components/DeletePost";
-import ProfilePage from "@/components/Profile";
+import FiltresIdees, { Filtres } from "@/components/FiltresIdees";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 
 type Idee = {
-  id: number;
-  titre: string;
-  description: string | null;
-  categorie: string | null;
-  anneeConcernee: string | null;
-  dateCreation: string;
-  scoreUp: number;
-  scoreDown: number;
-  auteur: { email: string };
-  imageUrl?: string | null;
+    id: number;
+    titre: string;
+    description: string | null;
+    categorie: string | null;
+    anneeConcernee: string | null;
+    dateCreation: string;
+    scoreUp: number;
+    scoreDown: number;
+    //{/*auteur: { email: string };*/}
+    imageUrl?: string | null;
 };
 
 export default function Home() {
-  const [showCreate, setShowCreate] = useState(false);
-  const [ideeASupprimer, setIdeeASupprimer] = useState<Idee | null>(null);
-  const [showProfile, setShowProfile] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [idees, setIdees] = useState<Idee[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
-  const {user, isAdmin} = useCurrentUser();
+    const [showCreate, setShowCreate] = useState(false);
+    const [ideeASupprimer, setIdeeASupprimer] = useState<Idee | null>(null);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [filtres, setFiltres] = useState<Filtres>({ categorie: "", annee: "", tri: "score" });
+    const [idees, setIdees] = useState<Idee[]>([]);
+    const [message, setMessage] = useState<string | null>(null);
+    const { user, isAdmin } = useCurrentUser();
 
-    function chargerIdees(recherche = "") {
-        const url = recherche ? `/api/idees?q=${encodeURIComponent(recherche)}` : "/api/idees";
-        fetch(url).then((res) => res.json()).then(setIdees);
+    // Construit l'URL à partir de la recherche et des filtres, puis recharge la liste
+    function chargerIdees() {
+        const params = new URLSearchParams();
+        if (searchQuery.trim()) params.set("q", searchQuery.trim());
+        if (filtres.categorie) params.set("categorie", filtres.categorie);
+        if (filtres.annee) params.set("annee", filtres.annee);
+        params.set("tri", filtres.tri);
+
+        fetch(`/api/idees?${params}`)
+            .then((res) => res.json())
+            .then(setIdees);
     }
 
+    // Recharge dès que la recherche ou un filtre change (avec un petit délai pour la frappe)
     useEffect(() => {
-        const timer = setTimeout(() => chargerIdees(searchQuery.trim()), 300);
+        const timer = setTimeout(chargerIdees, 300);
         return () => clearTimeout(timer);
-    }, [searchQuery]);
+    }, [searchQuery, filtres]);
 
-  return (
-    <>
-        <Navbar
-            username={user?.pseudo}
-            initials="IA"
-            role={user?.role}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onOpenCreateModal={() => setShowCreate(true)}
-        />
+    function afficherMessage(texte: string) {
+        setMessage(texte);
+        setTimeout(() => setMessage(null), 4000);
+    }
 
-      <main className="min-h-screen bg-[#F8FAFC] p-6 space-y-6 max-w-7xl mx-auto">
-        {message && (
-          <div className="p-3.5 bg-green-50 border border-green-200 rounded-xl text-sm font-semibold text-green-800">
-            {message}
-          </div>
-        )}
-        {idees.map((idee) => (
-          <PostContainer
-            key={idee.id}
-            username={idee.auteur.email}
-            pubdate={new Date(idee.dateCreation).toLocaleDateString("fr-BE")}
-            academicyear={idee.anneeConcernee ?? "Tous"}
-            pubtag={idee.categorie ?? "Sans catégorie"}
-            pubtitle={idee.titre}
-            pubcontent={idee.description ?? ""}
-            initialVotes={idee.scoreUp - idee.scoreDown}
-            imageUrl={idee.imageUrl ?? undefined}
-            isAdmin={isAdmin}
-            onDelete={() => setIdeeASupprimer(idee)}
-          />
-        ))}
+    return (
+        <>
+            <Navbar
+                username={user?.pseudo}
+                initials="IA"
+                role={user?.role}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onOpenCreateModal={() => setShowCreate(true)}
+            />
 
-        {/* Boutons de test en bas */}
-        <div className="flex flex-wrap items-center gap-3 pt-4">
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="px-4 py-2 text-xs font-semibold text-white bg-[#253e84] hover:bg-[#1d3169] rounded-lg cursor-pointer"
-          >
-            Tester : Créer une idée
-          </button>
+            <main className="min-h-screen bg-[#F8FAFC] p-6 space-y-6 max-w-7xl mx-auto">
+                <FiltresIdees filtres={filtres} onChange={setFiltres} />
 
-          <button
-            type="button"
-            onClick={() =>
-              setIdeeASupprimer(
-                idees[0] ?? {
-                  id: 8942,
-                  titre: "Idée de test",
-                  description: null,
-                  categorie: null,
-                  anneeConcernee: null,
-                  dateCreation: new Date().toISOString(),
-                  scoreUp: 0,
-                  scoreDown: 0,
-                  auteur: { email: "test@ecam.be" },
-                }
-              )
-            }
-            className="px-4 py-2 text-xs font-semibold text-white bg-[#DC2626] hover:bg-red-700 rounded-lg cursor-pointer"
-          >
-            Tester : Supprimer une idée
-          </button>
+                {message && (
+                    <div className="p-3.5 bg-green-50 border border-green-200 rounded-xl text-sm font-semibold text-green-800">
+                        {message}
+                    </div>
+                )}
 
-          <button
-            type="button"
-            onClick={() => setShowProfile(!showProfile)}
-            className="px-4 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-[#d5d7d8] rounded-lg cursor-pointer"
-          >
-            {showProfile ? "Masquer : Profil" : "Tester : Profil"}
-          </button>
-        </div>
+                {idees.length === 0 && (
+                    <p className="text-sm text-slate-500">Aucune idée ne correspond à ces critères.</p>
+                )}
 
-        {/* Affichage du composant Profile sous les boutons */}
-        {showProfile && (
-          <div className="pt-4">
-            <ProfilePage />
-          </div>
-        )}
+                {idees.map((idee) => (
+                    <PostContainer
+                        key={idee.id}
+                        //{/*username={idee.auteur.email}*/}
+                        pubdate={new Date(idee.dateCreation).toLocaleDateString("fr-BE")}
+                        academicyear={idee.anneeConcernee ?? "Tous"}
+                        pubtag={idee.categorie ?? "Sans catégorie"}
+                        pubtitle={idee.titre}
+                        pubcontent={idee.description ?? ""}
+                        initialVotes={idee.scoreUp - idee.scoreDown}
+                        imageUrl={idee.imageUrl ?? undefined}
+                        isAdmin={isAdmin}
+                        onDelete={() => setIdeeASupprimer(idee)}
+                    />
+                ))}
 
-        {/* Affichage conditionnel des modales */}
-        {showCreate && (
-          <CreatePost
-            username="usertest"
-            onClose={() => setShowCreate(false)}
-            onSuccess={() => {
-              setShowCreate(false);
-              setMessage("Ton idée a été publiée !");
-              chargerIdees();
-              setTimeout(() => setMessage(null), 4000);
-            }}
-          />
-        )}
-          {ideeASupprimer && (
-              <DeletePost
-                  postId={`#PUB-${ideeASupprimer.id}`}
-                  ideeId={ideeASupprimer.id}
-                  postTitle={ideeASupprimer.titre}
-                  username={ideeASupprimer.auteur.email}
-                  onClose={() => setIdeeASupprimer(null)}
-                  onSuccess={() => {
-                      setIdeeASupprimer(null);
-                      setMessage("L'idée a été supprimée.");
-                      chargerIdees(searchQuery);
-                      setTimeout(() => setMessage(null), 4000);
-                  }}
-              />
-          )}
-      </main>
-    </>
-  );
+
+                {/* Affichage conditionnel des modales */}
+                {showCreate && (
+                    <CreatePost
+                        username={user?.pseudo ?? ""}
+                        onClose={() => setShowCreate(false)}
+                        onSuccess={() => {
+                            setShowCreate(false);
+                            afficherMessage("Ton idée a été publiée !");
+                            chargerIdees();
+                        }}
+                    />
+                )}
+
+                {ideeASupprimer && (
+                    <DeletePost
+                        postId={`#PUB-${ideeASupprimer.id}`}
+                        ideeId={ideeASupprimer.id}
+                        postTitle={ideeASupprimer.titre}
+                        username="l'auteur"
+                        onClose={() => setIdeeASupprimer(null)}
+                        onSuccess={() => {
+                            setIdeeASupprimer(null);
+                            afficherMessage("L'idée a été supprimée.");
+                            chargerIdees();
+                        }}
+                    />
+                )}
+            </main>
+        </>
+    );
 }
