@@ -114,12 +114,12 @@ export default function ProfilePage() {
   const notices = NOTICES.map((n) => <ModerationNotice key={n.reference} {...n} />);
 
   if (loading) {
-    return <main className="min-h-screen bg-[#F8FAFC] p-8 text-center text-slate-600">Chargement du profil…</main>;
+    return <main className="min-h-screen bg-white p-8 text-center text-slate-600">Chargement du profil…</main>;
   }
 
   if (error || !user) {
     return (
-      <main className="min-h-screen bg-[#F8FAFC] p-8 flex flex-col items-center justify-center gap-3 text-center">
+      <main className="min-h-screen bg-white p-8 flex flex-col items-center justify-center gap-3 text-center">
         <p role="alert" className="text-sm text-red-700">{error ?? 'Impossible de récupérer votre profil.'}</p>
         <button type="button" onClick={retry} className="text-sm font-semibold text-[#253e84] underline">
           Réessayer
@@ -128,7 +128,7 @@ export default function ProfilePage() {
     );
   }
 
-  const initials = user.pseudo.slice(0, 2).toUpperCase();
+  const initials = user.pseudo.trim().charAt(0).toUpperCase() || "?";
   const roleLabel = user.role === 'ADMIN' ? 'Administrateur' : 'Étudiant ECAM';
 
   return (
@@ -141,7 +141,7 @@ export default function ProfilePage() {
         onSearchChange={setSearchQuery}
       />
 
-      <main className="flex-1 w-full bg-[#F8FAFC]">
+      <main className="flex-1 w-full bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
           {/* En-tête de page */}
           <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">

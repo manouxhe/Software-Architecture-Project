@@ -62,7 +62,7 @@ function SearchInput({
 
 export default function Navbar({
   username = "Ingé_Anon42",
-  initials = "IA",
+  initials = "?",
   role = "MODÉRATEUR",
   onOpenCreateModal,
   searchQuery = "",
@@ -123,7 +123,7 @@ export default function Navbar({
                   : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
-              Urne
+              Feed
             </Link>
             <Link
               href="/idees-validees"

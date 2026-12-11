@@ -29,6 +29,7 @@ export default function Home() {
     const [idees, setIdees] = useState<Idee[]>([]);
     const [message, setMessage] = useState<string | null>(null);
     const { user, isAdmin } = useCurrentUser();
+    const initials = user?.pseudo.trim().charAt(0).toUpperCase() || "?";
 
     // Construit l'URL à partir de la recherche et des filtres, puis recharge la liste
     function chargerIdees() {
@@ -58,14 +59,14 @@ export default function Home() {
         <>
             <Navbar
                 username={user?.pseudo}
-                initials="IA"
+                initials={initials}
                 role={user?.role}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onOpenCreateModal={() => setShowCreate(true)}
             />
 
-            <main className="min-h-screen bg-[#F8FAFC] p-6 space-y-6 max-w-7xl mx-auto">
+            <main className="min-h-screen bg-white p-6 space-y-6 max-w-7xl mx-auto">
                 <FiltresIdees filtres={filtres} onChange={setFiltres} />
 
                 {message && (

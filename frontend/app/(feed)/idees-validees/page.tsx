@@ -160,7 +160,7 @@ export default function IdeesValideesPage() {
     );
   });
 
-  const initials = user?.pseudo ? user.pseudo.slice(0, 2).toUpperCase() : "IA";
+  const initials = user?.pseudo?.trim().charAt(0).toUpperCase() || "?";
 
   return (
     <>
@@ -172,7 +172,7 @@ export default function IdeesValideesPage() {
         onSearchChange={setSearchQuery}
       />
 
-      <main className="flex-1 w-full bg-[#F8FAFC]">
+      <main className="flex-1 w-full bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
           {/* En-tête + actions Admin */}
           <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">

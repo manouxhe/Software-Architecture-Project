@@ -26,7 +26,7 @@ export default function LoginForm() {
 };
 
     return(
-        <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+        <main className="min-h-screen bg-white flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl border border-[#d5d7d8] shadow-xs overflow-hidden">
         
         {/* En-tête de la carte */}
