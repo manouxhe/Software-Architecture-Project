@@ -15,6 +15,13 @@ import com.ecam.clickup.models.Idee;
 @Repository
 public interface IdeeRepository extends JpaRepository<Idee, Long> {
 
+
+    @Query("""
+    SELECT i FROM Idee i
+    WHERE LOWER(i.titre) LIKE LOWER(CONCAT('%', :q, '%'))
+       OR LOWER(i.description) LIKE LOWER(CONCAT('%', :q, '%'))
+    """)
+    List<Idee> rechercher(@Param("q") String q);
     // pour chaque filtre Tri par (scoreUp - scoreDown)
 
     // Sans filtre

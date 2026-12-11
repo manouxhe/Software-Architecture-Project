@@ -34,6 +34,7 @@ public class IdeeController {
         this.imageRepository = imageRepository;
     }
 
+    /*
     @GetMapping
     public List<Idee> getAll() {
         List<Idee> idees = ideeService.findAll();
@@ -46,6 +47,8 @@ public class IdeeController {
 
         return idees;
     }
+
+     */
 
     @PostMapping
     public Idee creation(
@@ -71,4 +74,11 @@ public class IdeeController {
     public ResponseEntity<String> gererErreurMetier(RuntimeException ex) {
         return ResponseEntity.badRequest().body(ex.getMessage());
     }
+
+    @GetMapping
+    public List<Idee> getAll(@RequestParam(required = false) String q) {
+        return ideeService.rechercher(q);
+    }
+
+
 }

@@ -30,25 +30,26 @@ export default function Home() {
   const [message, setMessage] = useState<string | null>(null);
   const {user, isAdmin} = useCurrentUser();
 
-  function chargerIdees() {
-    fetch("/api/idees")
-      .then((res) => res.json())
-      .then(setIdees);
-  }
+    function chargerIdees(recherche = "") {
+        const url = recherche ? `/api/idees?q=${encodeURIComponent(recherche)}` : "/api/idees";
+        fetch(url).then((res) => res.json()).then(setIdees);
+    }
 
-  useEffect(() => {
-    chargerIdees();
-  }, []);
+    useEffect(() => {
+        const timer = setTimeout(() => chargerIdees(searchQuery.trim()), 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
   return (
     <>
-      <Navbar
-        username={user?.pseudo}
-        initials="IA"
-        role={user?.role}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
+        <Navbar
+            username={user?.pseudo}
+            initials="IA"
+            role={user?.role}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onOpenCreateModal={() => setShowCreate(true)}
+        />
 
       <main className="min-h-screen bg-[#F8FAFC] p-6 space-y-6 max-w-7xl mx-auto">
         {message && (

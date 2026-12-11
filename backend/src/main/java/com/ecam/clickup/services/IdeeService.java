@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import com.ecam.clickup.repositories.ImageRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
@@ -18,11 +19,13 @@ import com.ecam.clickup.exceptions.IdeesSimilairesException;
 import com.ecam.clickup.models.Idee;
 import com.ecam.clickup.models.Utilisateur;
 import com.ecam.clickup.repositories.IdeeRepository;
+import com.ecam.clickup.repositories.ImageRepository;
 
 @Service
 public class IdeeService {
     private final IdeeRepository ideeRepository;
     private final UtilisateurService utilisateurService;
+    private final ImageRepository imageRepository;
     private final EmbeddingClient embeddingClient;
     private final float seuil;
     private final int maxParSemaine;
@@ -30,13 +33,14 @@ public class IdeeService {
 
     public IdeeService(
             IdeeRepository ideeRepository,
-            UtilisateurService utilisateurService,
+            UtilisateurService utilisateurService, ImageRepository imageRepository,
             EmbeddingClient embeddingClient,
             ProfanityClient profanityClient,
             @Value("${ideas.similarity-threshold}") float seuil,
             @Value("${ideas.max-per-week}") int maxParSemaine) {
         this.ideeRepository = ideeRepository;
         this.utilisateurService = utilisateurService;
+        this.imageRepository = imageRepository;
         this.embeddingClient = embeddingClient;
         this.profanityClient = profanityClient;
         this.seuil = seuil;
@@ -165,5 +169,18 @@ public class IdeeService {
 
     public List<Idee> findAll() {
         return ideeRepository.findAll();
+    }
+
+    public List<Idee> rechercher(String q) {
+        List<Idee> idees = (q == null || q.isBlank())
+                ? ideeRepository.findAll()
+                : ideeRepository.rechercher(q.trim());
+
+        for (Idee idee : idees) {
+            if (imageRepository.existsByIdeeId(idee.getId())) {
+                idee.setImageUrl("/api/images/" + idee.getId());
+            }
+        }
+        return idees;
     }
 }

@@ -14,4 +14,6 @@ public interface ImageRepository extends JpaRepository<Image, Long> {
 
     // Suppression en cascade (Admin)
     void deleteByIdeeId(Long ideeId);
+
+    boolean existsByIdeeId(Long id);
 }
