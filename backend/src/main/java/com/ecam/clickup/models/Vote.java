@@ -22,6 +22,12 @@ public class Vote {
         return id;
     }
 
+
+    @Transient
+    private Integer monVote;
+
+    public Integer getMonVote() { return monVote; }
+    public void setMonVote(Integer monVote) { this.monVote = monVote; }
     public void setId(Long id) {
         this.id = id;
     }

@@ -1,7 +1,8 @@
 package com.ecam.clickup.models;
 
 import java.time.LocalDateTime;
-
+import java.util.HashMap;
+import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -11,6 +12,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Transient;
 
 @Entity
 public class Idee {
@@ -129,5 +131,25 @@ public class Idee {
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
     }
+    @Transient
+    private Map<String, Long> reactions = new HashMap<>();
 
+    @Transient
+    private Integer monVote;
+
+    public Map<String, Long> getReactions() {
+        return reactions;
+    }
+
+    public void setReactions(Map<String, Long> reactions) {
+        this.reactions = reactions;
+    }
+
+    public Integer getMonVote() {
+        return monVote;
+    }
+
+    public void setMonVote(Integer monVote) {
+        this.monVote = monVote;
+    }
 }

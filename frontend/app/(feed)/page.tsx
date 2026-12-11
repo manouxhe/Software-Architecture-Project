@@ -19,6 +19,7 @@ type Idee = {
     scoreDown: number;
     //{/*auteur: { email: string };*/}
     imageUrl?: string | null;
+    reactions?: Record<string, number>;
 };
 
 export default function Home() {
@@ -83,6 +84,8 @@ export default function Home() {
                     <PostContainer
                         key={idee.id}
                         //{/*username={idee.auteur.email}*/}
+                        ideeId={idee.id}
+                        initialReactions={{ like: 0, love: 0, light: 0, party: 0, ...idee.reactions }}
                         pubdate={new Date(idee.dateCreation).toLocaleDateString("fr-BE")}
                         academicyear={idee.anneeConcernee ?? "Tous"}
                         pubtag={idee.categorie ?? "Sans catégorie"}

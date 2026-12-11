@@ -35,6 +35,8 @@ const STATUS_STYLES = {
 
 interface PostProps {
   username?: string;
+  ideeId?: number;
+  initialMonVote?:number | null;
   /** Afficher l'auteur dans les métadonnées (inutile sur son propre profil) */
   showAuthor?: boolean;
   pubdate: string;
@@ -77,30 +79,70 @@ export default function PostContainer({
   isOwner = false,
   onDelete,
   onRelaunch,
+  ideeId,
+  initialMonVote = null,
+
 }: PostProps) {
   // Votes
   const [votes, setVotes] = useState(initialVotes);
-  const [uservote, setUservote] = useState<"up" | "down" | null>(null);
-
-  // Réactions
+  const [uservote, setUservote] = useState<"up" | "down" | null>(
+      initialMonVote === 1 ? "up" : initialMonVote === -1 ? "down" : null
+  );
   const [reactions, setReactions] = useState(initialReactions);
-
-  const vote = (direction: "up" | "down") => {
+  const vote = async (direction: "up" | "down") => {
     const value = direction === "up" ? 1 : -1;
-    if (uservote === direction) {
-      // Annuler son vote
-      setVotes((v) => v - value);
-      setUservote(null);
-    } else {
-      // Nouveau vote (ou changement de sens : on retire l'ancien)
-      const previous = uservote === null ? 0 : uservote === "up" ? 1 : -1;
-      setVotes((v) => v - previous + value);
-      setUservote(direction);
+
+    // Sans id (données fictives) : ancien comportement local
+    if (ideeId === undefined) {
+      if (uservote === direction) {
+        setVotes((v) => v - value);
+        setUservote(null);
+      } else {
+        const previous = uservote === null ? 0 : uservote === "up" ? 1 : -1;
+        setVotes((v) => v - previous + value);
+        setUservote(direction);
+      }
+      return;
     }
+
+    const res = await fetch(`/api/idees/${ideeId}/votes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ valeur: value }),
+    });
+    if (!res.ok) return;
+
+    // Le backend renvoie le score à jour et mon vote : { score: 5, monVote: 1 }
+    const resultat: { score: number; monVote: number | null } = await res.json();
+    setVotes(resultat.score);
+    setUservote(resultat.monVote === 1 ? "up" : resultat.monVote === -1 ? "down" : null);
   };
 
-  const react = (key: ReactionKey) =>
-    setReactions((r) => ({ ...r, [key]: (r[key] ?? 0) + 1 }));
+
+  const react = async (key: ReactionKey) => {
+    // Sans id (données fictives), on garde l'ancien comportement local
+    if (ideeId === undefined) {
+      setReactions((r) => ({ ...r, [key]: (r[key] ?? 0) + 1 }));
+      return;
+    }
+
+    const res = await fetch(`/api/idees/${ideeId}/reactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: key }),
+    });
+    if (!res.ok) return;
+
+    // Le backend renvoie les compteurs à jour, ex. { "like": 3, "party": 1 }
+    const compteurs: Partial<Record<ReactionKey, number>> = await res.json();
+    setReactions((r) => {
+      const suivant = { ...r };
+      for (const k of Object.keys(r) as ReactionKey[]) {
+        suivant[k] = compteurs[k] ?? 0;   // absent de la réponse = 0 réaction
+      }
+      return suivant;
+    });
+  };
 
   const statusStyle = status ? STATUS_STYLES[status] : null;
 
