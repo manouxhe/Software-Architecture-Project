@@ -33,6 +33,7 @@ frontend/.pnpm-debug.log*
 # ==========================================
 # 2. BACKEND (Spring Boot & Maven)
 # ==========================================
+backend/uploads/
 backend/target/
 backend/build/
 backend/.mvn/wrapper/maven-wrapper.jar
