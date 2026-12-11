@@ -1,14 +1,17 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation';
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import type { ProfileUpdate } from "@/lib/useCurrentUser";
 
 interface ProfileProps {
-  username?: string;
-  initials?: string;
-  roleLabel?: string;
-  memberSince?: string;
-  academicYear?: string;
-  email?: string;
+  username: string;
+  initials: string;
+  roleLabel: string;
+  academicYear: string | null;
+  email: string;
+  onSave: (profile: ProfileUpdate) => Promise<unknown>;
   ideasCount?: number;
   ideasWeeklyDelta?: number;
   upvotesCount?: number;
@@ -19,31 +22,65 @@ interface ProfileProps {
 }
 
 export default function Profile({
-  username = 'Ingé_Anon42',
-  initials = 'IA',
-  roleLabel = 'Étudiant (Vérifié ECAM)',
-  memberSince = 'Octobre 2023',
-  academicYear = 'BA2 (Sciences Industrielles)',
-  email = '22000@ecam.be',
+  username,
+  initials,
+  roleLabel,
+  academicYear,
+  email,
+  onSave,
   ideasCount = 3,
   ideasWeeklyDelta = 1,
   upvotesCount = 154,
   upvotesWeeklyDelta = 24,
   reactionsCount = 62,
   reactionsWeeklyDelta = 18,
-  semester = 'Semestre 2',
+  semester = "Semestre 2",
 }: ProfileProps) {
   const router = useRouter();
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftPseudo, setDraftPseudo] = useState(username);
+  const [draftAcademicYear, setDraftAcademicYear] = useState(
+    academicYear ?? "",
+  );
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const startEditing = () => {
+    setDraftPseudo(username);
+    setDraftAcademicYear(academicYear ?? "");
+    setFormError(null);
+    setIsEditing(true);
+  };
+
+  const handleProfileSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setFormError(null);
+    try {
+      await onSave({
+        pseudo: draftPseudo.trim(),
+        anneeEtudes: draftAcademicYear || null,
+      });
+      setIsEditing(false);
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Impossible d’enregistrer le profil.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }); // détruit la session + le cookie
-    router.push('/login');
+    await fetch("/api/auth/logout", { method: "POST" }); // détruit la session + le cookie
+    router.push("/login");
     router.refresh();
   };
 
   return (
     <div className="w-full bg-white border border-[#d5d7d8] rounded-2xl shadow-xs overflow-hidden text-slate-900">
-      
       {/* 1. EN-TÊTE DU PROFIL */}
       <div className="p-6 space-y-5">
         <div className="flex items-center gap-4">
@@ -72,7 +109,7 @@ export default function Profile({
             </div>
           </div>
 
-          {/* Pseudo, badge et date d'inscription */}
+          {/* Identité du compte */}
           <div className="space-y-1.5 min-w-0">
             <h1 className="text-xl font-bold text-slate-900 truncate">
               {username}
@@ -94,10 +131,6 @@ export default function Profile({
               </svg>
               <span>{roleLabel}</span>
             </div>
-
-            <p className="text-xs text-slate-500">
-              Membre depuis {memberSince}
-            </p>
           </div>
         </div>
 
@@ -126,48 +159,101 @@ export default function Profile({
           Identité publique
         </h2>
 
-        {/* Pseudonyme */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-slate-700">
-            Pseudonyme sur la plateforme
-          </label>
-          <div className="flex items-center gap-2">
-            <div className="flex-1 flex items-center gap-2 px-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm text-slate-700 min-w-0">
-              <span className="text-slate-400 select-none">@</span>
-              <span className="truncate font-medium">{username}</span>
+        {isEditing ? (
+          <form onSubmit={handleProfileSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="profile-pseudo"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Pseudonyme sur la plateforme
+              </label>
+              <input
+                id="profile-pseudo"
+                value={draftPseudo}
+                onChange={(event) => setDraftPseudo(event.target.value)}
+                maxLength={30}
+                required
+                className="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#253e84]"
+              />
             </div>
-            <button
-              type="button"
-              className="px-3.5 py-2.5 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-[#d5d7d8] rounded-xl transition-colors shrink-0 cursor-pointer"
-            >
-              Modifier le profil
-            </button>
-          </div>
-        </div>
 
-        {/* Année d'études */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="profile-year"
-            className="block text-xs font-semibold text-slate-700"
-          >
-            Mon année d&apos;études
-          </label>
-          <select
-            id="profile-year"
-            defaultValue={academicYear}
-            className="w-full px-3.5 py-2.5 text-sm font-medium text-slate-800 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#253e84] focus:border-transparent cursor-pointer"
-          >
-            <option value="BA1 (Sciences Industrielles)">BA1 (Sciences Industrielles)</option>
-            <option value="BA2 (Sciences Industrielles)">BA2 (Sciences Industrielles)</option>
-            <option value="BA3 (Sciences Industrielles)">BA3 (Sciences Industrielles)</option>
-            <option value="MA1 (Ingénierie Informatique)">MA1 (Ingénierie Informatique)</option>
-            <option value="MA2 (Ingénierie Informatique)">MA2 (Ingénierie Informatique)</option>
-          </select>
-          <p className="text-[11px] text-slate-500">
-            Utilisé pour personnaliser vos filtres par défaut
-          </p>
-        </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="profile-year"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Mon année d&apos;études
+              </label>
+              <select
+                id="profile-year"
+                value={draftAcademicYear}
+                onChange={(event) => setDraftAcademicYear(event.target.value)}
+                className="w-full px-3.5 py-2.5 text-sm font-medium text-slate-800 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#253e84]"
+              >
+                <option value="">Non renseignée</option>
+                <option value="BA1">BA1 (Sciences industrielles)</option>
+                <option value="BA2">BA2 (Sciences industrielles)</option>
+                <option value="BA3">BA3 (Sciences industrielles)</option>
+                <option value="MA1">MA1 (Ingénierie informatique)</option>
+                <option value="MA2">MA2 (Ingénierie informatique)</option>
+              </select>
+            </div>
+
+            {formError && (
+              <p role="alert" className="text-sm text-red-600">
+                {formError}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#253e84] hover:bg-[#1d3169] rounded-xl disabled:opacity-60"
+              >
+                {saving ? "Enregistrement…" : "Enregistrer"}
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setIsEditing(false)}
+                className="px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl disabled:opacity-60"
+              >
+                Annuler
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="block text-xs font-semibold text-slate-700">
+                  Pseudonyme sur la plateforme
+                </span>
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  className="px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-[#d5d7d8] rounded-xl"
+                >
+                  Modifier le profil
+                </button>
+              </div>
+              <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm text-slate-700">
+                <span className="text-slate-400 select-none">@</span>
+                <span className="truncate font-medium">{username}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-semibold text-slate-700">
+                Mon année d&apos;études
+              </span>
+              <div className="px-3.5 py-2.5 text-sm font-medium text-slate-700 bg-[#F8FAFC] border border-slate-200 rounded-xl">
+                {academicYear || "Non renseignée"}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 3. SECTION INFORMATIONS PRIVÉES & SÉCURITÉ */}
@@ -232,97 +318,15 @@ export default function Profile({
           </div>
 
           <p className="text-xs text-slate-500 leading-relaxed">
-            Votre email garantit que vous êtes étudiant à l&apos;ECAM mais reste strictement confidentiel. Il n&apos;est jamais divulgué publiquement.
+            Votre email garantit que vous êtes étudiant à l&apos;ECAM mais reste
+            strictement confidentiel. Il n&apos;est jamais divulgué
+            publiquement.
           </p>
-        </div>
-      </div>
-
-      {/* 4. SECTION MON IMPACT CAMPUS */}
-      <div className="px-6 py-5 border-t border-slate-100 space-y-3.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold tracking-wider text-slate-900 uppercase">
-            Mon impact campus
-          </h2>
-          <span className="text-xs font-semibold text-[#253e84]">
-            {semester}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5">
-          {/* Stat 1 : Idées proposées */}
-          <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-xl p-3 text-center flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 truncate">
-              Idées proposées
-            </span>
-            <span className="text-2xl font-extrabold text-[#253e84] my-1.5">
-              {ideasCount}
-            </span>
-            <span className="text-[11px] font-semibold text-emerald-600 leading-tight">
-              +{ideasWeeklyDelta} cette semaine
-            </span>
-          </div>
-
-          {/* Stat 2 : Upvotes reçus */}
-          <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-xl p-3 text-center flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 truncate">
-              Upvotes reçus
-            </span>
-            <span className="text-2xl font-extrabold text-emerald-500 my-1.5">
-              {upvotesCount}
-            </span>
-            <span className="text-[11px] font-semibold text-emerald-600 leading-tight">
-              +{upvotesWeeklyDelta} cette semaine
-            </span>
-          </div>
-
-          {/* Stat 3 : Réactions reçues */}
-          <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-xl p-3 text-center flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 truncate">
-              Réactions reçues
-            </span>
-            <span className="text-2xl font-extrabold text-slate-900 my-1.5">
-              {reactionsCount}
-            </span>
-            <span className="text-[11px] font-semibold text-emerald-600 leading-tight">
-              +{reactionsWeeklyDelta} cette semaine
-            </span>
-          </div>
         </div>
       </div>
 
       {/* 5. BOUTONS D'ACTION EN BAS */}
       <div className="px-6 py-5 border-t border-slate-100 space-y-2.5">
-        <button
-          type="button"
-          className="w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-slate-50 border border-[#d5d7d8] rounded-xl text-sm font-semibold text-slate-800 transition-colors cursor-pointer"
-        >
-          <span className="flex items-center gap-2.5">
-            <svg
-              className="w-4 h-4 text-slate-500"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"
-              />
-            </svg>
-            Changer mon mot de passe
-          </span>
-          <svg
-            className="w-4 h-4 text-slate-400"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
-
         <button
           type="button"
           onClick={handleLogout}
@@ -344,7 +348,6 @@ export default function Profile({
           Se déconnecter
         </button>
       </div>
-
     </div>
   );
 }

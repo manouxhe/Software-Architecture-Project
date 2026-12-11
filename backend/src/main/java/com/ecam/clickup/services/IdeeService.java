@@ -103,10 +103,8 @@ public class IdeeService {
         }
     }
 
-    // TODO : remplacer auteurId par l'utilisateur connecté quand l'authentification
-    // sera en place
     // Création d'une idée
-    public Idee creer(Idee idee, boolean forcer) {
+    public Idee creer(Idee idee, boolean forcer, Long auteurId) {
         // prepare le contexte du public vise et la filiere
         String contextePublic = (idee.getAnneeConcernee() != null
                 && !idee.getAnneeConcernee().isBlank()
@@ -128,7 +126,7 @@ public class IdeeService {
         idee.setId(null);
         idee.setStatut("EN_ATTENTE");
 
-        Utilisateur auteur = utilisateurService.getById(1L);
+        Utilisateur auteur = utilisateurService.getById(auteurId);
         idee.setAuteur(auteur);
 
         idee.setScoreUp(0);
@@ -217,5 +215,9 @@ public class IdeeService {
 
     private static String vide(String s) {
         return (s == null || s.isBlank()) ? null : s.trim();
+    }
+
+    public List<Idee> findByAuteurId(Long auteurId) {
+        return ideeRepository.findByAuteurIdOrderByDateCreationDesc(auteurId);
     }
 }

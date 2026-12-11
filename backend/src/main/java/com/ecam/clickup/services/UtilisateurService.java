@@ -3,11 +3,17 @@ import com.ecam.clickup.models.Utilisateur;
 import com.ecam.clickup.repositories.UtilisateurRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class UtilisateurService {
+    private static final Set<String> ANNEES_ETUDES = Set.of("BA1", "BA2", "BA3", "MA1", "MA2");
+
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -46,6 +52,25 @@ public class UtilisateurService {
     public Utilisateur getById(Long id) {
         return utilisateurRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Utilisateur introuvable : " + id));
+    }
+
+    public Utilisateur mettreAJourProfil(Long userId, String pseudo, String anneeEtudes) {
+        Utilisateur utilisateur = getById(userId);
+        String pseudoNormalise = pseudo.trim();
+        if (utilisateurRepository.existsByPseudoIgnoreCaseAndIdNot(pseudoNormalise, userId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce pseudonyme est déjà utilisé.");
+        }
+
+        String anneeNormalisee = anneeEtudes == null || anneeEtudes.isBlank()
+                ? null
+                : anneeEtudes.trim().toUpperCase(Locale.ROOT);
+        if (anneeNormalisee != null && !ANNEES_ETUDES.contains(anneeNormalisee)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Année d'études invalide.");
+        }
+
+        utilisateur.setPseudo(pseudoNormalise);
+        utilisateur.setAnneeEtudes(anneeNormalisee);
+        return utilisateurRepository.save(utilisateur);
     }
 
     //connexion (différentre entre connexion en tant qu'admin/eleve)

@@ -15,7 +15,6 @@ import com.ecam.clickup.models.Idee;
 @Repository
 public interface IdeeRepository extends JpaRepository<Idee, Long> {
 
-
     @Query("""
     SELECT i FROM Idee i
     WHERE (:q IS NULL
@@ -33,6 +32,10 @@ public interface IdeeRepository extends JpaRepository<Idee, Long> {
                        @Param("toutesAnnees") boolean toutesAnnees,
                        @Param("annees") List<String> annees,
                        @Param("tri") String tri);
+
+    List<Idee> findByAuteurIdOrderByDateCreationDesc(Long auteurId);
+
+    // pour chaque filtre Tri par (scoreUp - scoreDown)
 
     // Sans filtre
     @Query("SELECT i FROM Idee i ORDER BY (i.scoreUp - i.scoreDown) DESC")

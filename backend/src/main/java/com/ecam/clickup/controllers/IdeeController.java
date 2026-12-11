@@ -8,8 +8,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.bind.annotation.SessionAttribute;
 
 import com.ecam.clickup.dto.IdeeSimilaire;
+import com.ecam.clickup.dto.IdeeProfilResponse;
 import com.ecam.clickup.exceptions.IdeesSimilairesException;
 import com.ecam.clickup.models.Idee;
 import com.ecam.clickup.services.IdeeService;
@@ -29,11 +31,26 @@ public class IdeeController {
         this.imageRepository = imageRepository;
     }
 
-    /*
-    @GetMapping
-    public List<Idee> getAll() {
-        List<Idee> idees = ideeService.findAll();
+    @GetMapping("/mes-idees")
+    public List<IdeeProfilResponse> getMesIdees(@SessionAttribute("userId") Long userId) {
+        return ideeService.findByAuteurId(userId).stream()
+                .map(idee -> new IdeeProfilResponse(
+                        idee.getId(),
+                        idee.getTitre(),
+                        idee.getDescription(),
+                        idee.getCategorie(),
+                        idee.getAnneeConcernee(),
+                        idee.getStatut(),
+                        idee.getDateCreation(),
+                        idee.getScoreUp(),
+                        idee.getScoreDown(),
+                        imageRepository.findByIdeeId(idee.getId()).isEmpty()
+                                ? null
+                                : "/api/images/" + idee.getId()))
+                .toList();
+    }
 
+    private List<Idee> ajouterUrlImages(List<Idee> idees) {
         for (Idee idee : idees) {
             if (!imageRepository.findByIdeeId(idee.getId()).isEmpty()) {
                 idee.setImageUrl("/api/images/" + idee.getId());
@@ -43,14 +60,13 @@ public class IdeeController {
         return idees;
     }
 
-     */
-
     @PostMapping
     public Idee creation(
             @Valid @RequestBody Idee idee,
-            @RequestParam(defaultValue = "false") boolean forcer) {
+            @RequestParam(defaultValue = "false") boolean forcer,
+            @SessionAttribute("userId") Long userId) {
 
-        return ideeService.creer(idee, forcer);
+        return ideeService.creer(idee, forcer, userId);
     }
 
     @ExceptionHandler(IdeesSimilairesException.class)
@@ -77,7 +93,8 @@ public class IdeeController {
             @RequestParam(required = false) String annee,
             @RequestParam(defaultValue = "score") String tri) {
 
-        return ideeService.filtrer(q, categorie, annee, tri);
+        List<Idee> idees = ideeService.filtrer(q, categorie, annee, tri);
+        return ajouterUrlImages(idees);
     }
 
     @DeleteMapping("/{id}")

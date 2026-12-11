@@ -1,8 +1,10 @@
 package com.ecam.clickup.controllers;
 
 import com.ecam.clickup.dto.LoginRequest;
+import com.ecam.clickup.dto.ProfileUpdateRequest;
 import com.ecam.clickup.models.Utilisateur;
 import com.ecam.clickup.services.UtilisateurService;
+import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -47,5 +49,11 @@ public class AuthController {
     @GetMapping("/me")
     public Utilisateur me(@SessionAttribute("userId") Long userId) {
         return utilisateurService.getById(userId);
+    }
+
+    @PutMapping("/me")
+    public Utilisateur updateMe(@SessionAttribute("userId") Long userId,
+                                @Valid @RequestBody ProfileUpdateRequest request) {
+        return utilisateurService.mettreAJourProfil(userId, request.pseudo(), request.anneeEtudes());
     }
 }

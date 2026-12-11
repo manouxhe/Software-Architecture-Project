@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Profile from '@/components/Profile';
 import PostContainer from '@/components/PostContainer';
@@ -9,37 +9,21 @@ import { useCurrentUser } from '@/lib/useCurrentUser';
 
 type Tab = 'published' | 'upvoted' | 'notifications';
 
+type ProfileIdea = {
+  id: number;
+  titre: string;
+  description: string | null;
+  categorie: string | null;
+  anneeConcernee: string | null;
+  statut: string | null;
+  dateCreation: string | null;
+  scoreUp: number;
+  scoreDown: number;
+  imageUrl?: string | null;
+};
+
 
 // Données de démonstration (à remplacer par les appels à l'API)
-const MY_POSTS = [
-  {
-    id: 1,
-    academicyear: 'BA2',
-    pubtag: 'Infrastructure • Cafétéria',
-    pubdate: 'Il y a 3 jours',
-    pubtitle: 'Installation de micro-ondes supplémentaires et réaménagement de la cafétéria du bloc B',
-    pubcontent:
-      "Aux heures de pointe de 12h30, les files d'attente dépassent 20 minutes pour chauffer les plats. L'ajout de 3 nouveaux fours micro-ondes industriels et un îlot central désengorgerait considérablement le couloir.",
-    initialVotes: 142,
-    initialReactions: { like: 38, love: 14, light: 45, party: 8 },
-    commentsCount: 28,
-    status: 'active' as const,
-  },
-  {
-    id: 2,
-    academicyear: 'Tous',
-    pubtag: 'Bien-être et sécurité • Équipements',
-    pubdate: 'Il y a 10 jours',
-    pubtitle: 'Mise en place de fontaines à eau filtrée à chaque étage',
-    pubcontent:
-      "Pour réduire l'usage de bouteilles en plastique à usage unique lors des sessions de laboratoire intensives, une fontaine avec eau tempérée et réfrigérée serait idéale dans le hall principal.",
-    initialVotes: 12,
-    initialReactions: { like: 6, love: 2, light: 7 },
-    commentsCount: 4,
-    warning: 'Attention : aucune interaction depuis 10j (suppression auto à 14j)',
-  },
-];
-
 const UPVOTED_POSTS = [
   {
     id: 3,
@@ -71,7 +55,7 @@ const TABS: { id: Tab; label: string; shortLabel: string; count: number; icon: s
     id: 'published',
     label: 'Mes idées publiées',
     shortLabel: 'Mes idées',
-    count: MY_POSTS.length,
+    count: 0,
     icon: 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
   },
   {
@@ -93,16 +77,66 @@ const TABS: { id: Tab; label: string; shortLabel: string; count: number; icon: s
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<Tab>('published');
   const [searchQuery, setSearchQuery] = useState('');
-  const { user, isAdmin } = useCurrentUser(); 
+  const [myIdeas, setMyIdeas] = useState<ProfileIdea[]>([]);
+  const [ideasLoading, setIdeasLoading] = useState(true);
+  const [ideasError, setIdeasError] = useState<string | null>(null);
+  const [ideasReloadKey, setIdeasReloadKey] = useState(0);
+  const { user, loading, error, retry, updateCurrentUser } = useCurrentUser();
+  const currentUserId = user?.id;
+
+  useEffect(() => {
+    if (loading || currentUserId === undefined) return;
+    let cancelled = false;
+
+    async function loadMyIdeas() {
+      setIdeasLoading(true);
+      setIdeasError(null);
+      try {
+        const response = await fetch('/api/idees/mes-idees');
+        if (!response.ok) throw new Error('Impossible de charger vos idées.');
+        const ideas = (await response.json()) as ProfileIdea[];
+        if (!cancelled) setMyIdeas(ideas);
+      } catch (loadError) {
+        if (!cancelled) {
+          setIdeasError(loadError instanceof Error ? loadError.message : 'Une erreur est survenue.');
+        }
+      } finally {
+        if (!cancelled) setIdeasLoading(false);
+      }
+    }
+
+    void loadMyIdeas();
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, currentUserId, ideasReloadKey]);
 
   const notices = NOTICES.map((n) => <ModerationNotice key={n.reference} {...n} />);
+
+  if (loading) {
+    return <main className="min-h-screen bg-[#F8FAFC] p-8 text-center text-slate-600">Chargement du profil…</main>;
+  }
+
+  if (error || !user) {
+    return (
+      <main className="min-h-screen bg-[#F8FAFC] p-8 flex flex-col items-center justify-center gap-3 text-center">
+        <p role="alert" className="text-sm text-red-700">{error ?? 'Impossible de récupérer votre profil.'}</p>
+        <button type="button" onClick={retry} className="text-sm font-semibold text-[#253e84] underline">
+          Réessayer
+        </button>
+      </main>
+    );
+  }
+
+  const initials = user.pseudo.slice(0, 2).toUpperCase();
+  const roleLabel = user.role === 'ADMIN' ? 'Administrateur' : 'Étudiant ECAM';
 
   return (
     <>
       <Navbar
-        username={user?.pseudo}
-        initials="IA"
-        role={user?.role}
+        username={user.pseudo}
+        initials={initials}
+        role={roleLabel}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
@@ -133,7 +167,14 @@ export default function ProfilePage() {
           {/* Contenu : 1 colonne sur mobile / tablette, 2 colonnes à partir de lg */}
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-6 items-start">
             <aside>
-              <Profile username={user?.pseudo} initials="IA" email={user?.email} />
+              <Profile
+                username={user.pseudo}
+                initials={initials}
+                roleLabel={roleLabel}
+                email={user.email}
+                academicYear={user.anneeEtudes}
+                onSave={updateCurrentUser}
+              />
             </aside>
 
             <section className="min-w-0 space-y-5">
@@ -169,7 +210,7 @@ export default function ProfilePage() {
                             isActive ? 'bg-ecam-blue text-white' : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {tab.count}
+                          {tab.id === 'published' ? myIdeas.length : tab.count}
                         </span>
                       )}
                     </button>
@@ -180,18 +221,41 @@ export default function ProfilePage() {
               {/* Contenu de l'onglet actif */}
               {activeTab === 'published' && (
                 <>
-                  {MY_POSTS.map(({ id, ...post }) => (
+                  {ideasLoading && <p className="p-6 text-sm text-slate-500">Chargement de vos idées…</p>}
+                  {ideasError && (
+                    <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-sm text-red-700" role="alert">
+                      <p>{ideasError}</p>
+                      <button
+                        type="button"
+                        onClick={() => setIdeasReloadKey((key) => key + 1)}
+                        className="mt-2 font-semibold underline"
+                      >
+                        Réessayer
+                      </button>
+                    </div>
+                  )}
+                  {!ideasLoading && !ideasError && myIdeas.length === 0 && (
+                    <p className="p-6 rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
+                      Vous n&apos;avez pas encore publié d&apos;idée.
+                    </p>
+                  )}
+                  {!ideasLoading && !ideasError && myIdeas.map((idea) => (
                     <PostContainer
-                      key={id}
-                      {...post}
+                      key={idea.id}
                       showAuthor={false}
                       isAdmin={false}
-                      isOwner
-                      onRelaunch={post.warning ? () => console.log('Relancer', id) : undefined}
-                      onDelete={() => console.log('Supprimer', id)}
+                      isOwner={false}
+                      academicyear={idea.anneeConcernee ?? 'Tous'}
+                      pubtag={idea.categorie ?? 'Sans catégorie'}
+                      pubdate={idea.dateCreation ? new Date(idea.dateCreation).toLocaleDateString('fr-BE') : 'Date inconnue'}
+                      pubtitle={idea.titre}
+                      pubcontent={idea.description ?? ''}
+                      initialVotes={idea.scoreUp - idea.scoreDown}
+                      initialReactions={{}}
+                      status={idea.statut === 'EN_ATTENTE' ? 'pending' : idea.statut === 'ARCHIVEE' ? 'archived' : 'active'}
+                      imageUrl={idea.imageUrl ?? undefined}
                     />
                   ))}
-                  {notices}
                 </>
               )}
 
