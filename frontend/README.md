@@ -9,6 +9,10 @@
 ## Table des matières
 - [Arborescence du dossier frontend](#arborescence-du-dossier-frontend)
 - [Description des pages](#description-des-pages)
+- [Composants réutilisables et modèles TypeScript](#composants-réutilisables-et-modèles-typescript)
+- [Communication avec le Backend](#communication-avec-le-backend)
+- [Gestion des rôles et de l'état (Étudiant vs Modérateur)](#gestion-des-rôles-et-de-létat-étudiant-vs-modérateur)
+- [Lancement en développement isolé](#lancement-en-développement-isolé)
 - [Illustration des pages et améliorations](#illustration-des-pages-et-améliorations)
 
 ---
@@ -21,6 +25,22 @@
 
 *À compléter...*
 
-## Illustration des pages et améliorations
+## Composants réutilisables et modèles TypeScript
 
 *À compléter...*
+
+## Communication avec le Backend
+
+*À compléter...*
+
+## Gestion des rôles et de l'état (Étudiant vs Modérateur)
+
+Précisez comment l'identité et le rôle de l'utilisateur connecté sont stockés côté client et comment l'interface adapte l'affichage (masquage des boutons d'administration pour un étudiant, redirection si accès non autorisé).
+
+## Lancement en développement isolé
+
+Comment faire pour travailler uniquement sur l interface sans relancer docker?
+
+## Illustration des pages et améliorations
+
+Captures d'écrans et pistes d'amélioration pour chaque page
