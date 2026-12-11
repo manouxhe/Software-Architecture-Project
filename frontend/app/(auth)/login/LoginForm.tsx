@@ -66,9 +66,9 @@ export default function LoginForm() {
               <label htmlFor="pwd" className="text-sm font-semibold text-slate-900">
                 Mot de passe
               </label>
-              <a href="#" className="text-xs font-semibold text-[#253e84] hover:underline">
+              {/* <a href="#" className="text-xs font-semibold text-[#253e84] hover:underline">
                 Mot de passe oublié ?
-              </a>
+              </a> */}
             </div>
             <input
               type="password"
