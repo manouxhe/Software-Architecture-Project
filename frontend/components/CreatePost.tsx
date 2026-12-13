@@ -15,9 +15,9 @@ export default function CreatePost({
   onClose,
   onSuccess,
 
-//l'opératuer ... est un opé qui met le contenu du tableau annee dans ce tableau -> sans qu'il yait [,...,...]
- blocYear = [...ANNEES, TOUS_LES_ELEVES],
- categories = CATEGORIES,
+  //l'opératuer ... est un opé qui met le contenu du tableau annee dans ce tableau -> sans qu'il yait [,...,...]
+  blocYear = [...ANNEES, TOUS_LES_ELEVES],
+  categories = CATEGORIES,
 }: CreatePostProps) {
   const [title, setTitle] = useState("");
   const [targetYear, setTargetYear] = useState(blocYear[0]);
@@ -30,6 +30,8 @@ export default function CreatePost({
   const [apercuImage, setApercuImage] = useState<string | null>(null);
   const inputImageRef = useRef<HTMLInputElement>(null);
   const [erreurImageUniquement, setErreurImageUniquement] = useState(false);
+  const [enCours, setEnCours] = useState(false);
+  const [enCoursForce, setEnCoursForce] = useState(false);
   {/* Verification des caracteres */ }
   const regexCaracteresInterdits = /[@#$%^&*]/;
   const messageCaractereInterdit =
@@ -71,13 +73,19 @@ export default function CreatePost({
       }
     };
   }, [apercuImage]);
-  async function envoyer(forcer: boolean) {
+  async function envoyer(forcer: boolean, ignorerImage = false) {
+    if (enCours) return;
     setErreur(null);
     setErreurImageUniquement(false);
 
     // Si ce n'est pas un clic sur "Publier quand même", on efface l'ancien cadre jaune
     if (!forcer) {
       setSimilaires([]);
+    }
+    //cas quand rien est écrit
+    if (!title.trim()) {
+      setErreur("Veuillez renseigner un titre pour votre idée.");
+      return;
     }
 
     if (
@@ -87,80 +95,57 @@ export default function CreatePost({
       setErreur(messageCaractereInterdit);
       return;
     }
-    const res = await fetch(`/api/idees?forcer=${forcer}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        titre: title,
-        anneeConcernee: publicFinal,
-        categorie: category,
-        description: content,
-      }),
-    });
-
-    if (res.status === 409) {
-      setSimilaires(await res.json());
-      return;
-    }
-
-    if (!res.ok) {
-      setSimilaires([]); // Un refus du texte/modération efface tout cadre jaune
-      const brut = await res.text();
-      let messagePropre = brut;
-
-      try {
-        const json = JSON.parse(brut);
-        messagePropre =
-          json.message ||
-          json.raison ||
-          "Votre idée a été refusée par la modération.";
-      } catch {
-
-      }
-
-      setErreur(
-        messagePropre ||
-        "Une erreur est survenue, l'idée n'a pas été enregistrée."
-      );
-      return;
-    }
-
-    const ideeCreee = await res.json();
-
-    if (image) {
-      const formData = new FormData();
-      formData.append("file", image);
-      formData.append("ideeId", String(ideeCreee.id));
-
-      const imageRes = await fetch("/api/images/upload", {
+    setEnCours(true);
+    setEnCoursForce(forcer);
+    try {
+      const res = await fetch(`/api/idees?forcer=${forcer}`, {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titre: title,
+          anneeConcernee: publicFinal,
+          categorie: category,
+          description: content,
+        }),
       });
 
-      if (!imageRes.ok) {
-        const brut = await imageRes.text();
-        let messageImage = brut;
-
-        try {
-          const json = JSON.parse(brut);
-          messageImage =
-            json.message ||
-            json.raison ||
-            "L'idée a été enregistrée, mais l'image a été rejetée par la modération (contenu considéré inapproprié).";
-        } catch {
-          // Déjà du texte brut (la raison de Gemini)
-        }
-
-        setSimilaires([]); // Un refus du texte/modération efface tout cadre jaune
-        setErreur(
-          messageImage ||
-          "L'idée a été enregistrée, mais l'image a été rejetée par la modération (contenu considéré inapproprié)."
-        );
+      if (res.status === 409) {
+        setSimilaires(await res.json());
         return;
       }
-    }
 
-    onSuccess();
+      if (!res.ok) {
+        setSimilaires([]); // Un refus du texte/modération efface tout cadre jaune
+        setErreur("Votre idée a été refusée par la modération.");
+        return;
+      }
+
+      const ideeCreee = await res.json();
+
+      if (image && !ignorerImage) {
+        const formData = new FormData();
+        formData.append("file", image);
+        formData.append("ideeId", String(ideeCreee.id));
+
+        const imageRes = await fetch("/api/images/upload", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!imageRes.ok) {
+          await fetch(`/api/idees/${ideeCreee.id}`, { method: "DELETE" });
+          setSimilaires([]);
+          setErreurImageUniquement(true);
+          setErreur("L'image n'a pas été retenue par la modération. Voulez-vous partager votre idée sans photo ?");
+          return;
+        }
+      }
+
+      onSuccess();
+    } finally {
+      setEnCours(false);
+      setEnCoursForce(false);
+    }
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -170,7 +155,15 @@ export default function CreatePost({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-xl bg-white rounded-2xl border border-[#d5d7d8] shadow-xl overflow-hidden text-slate-900 my-auto">
+      <div className="relative w-full max-w-xl bg-white rounded-2xl border border-[#d5d7d8] shadow-xl overflow-hidden text-slate-900 my-auto">
+        {enCours && !enCoursForce && (
+          <div className="absolute inset-0 z-40 bg-white/80 backdrop-blur-[1px] flex flex-col items-center justify-center gap-3">
+            <div className="w-10 h-10 border-4 border-[#EEF2FF] border-t-[#253e84] rounded-full animate-spin" />
+            <p className="text-sm font-semibold text-[#253e84]">
+              Vérification par la modération en cours...
+            </p>
+          </div>
+        )}
         {/* En-tête de la modale */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -218,12 +211,26 @@ export default function CreatePost({
         </div>
 
         {erreur && (
-          <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
-            {erreur}
+          <div className="mx-6 mt-4 p-3.5 bg-red-50 border border-red-200 rounded-xl text-sm text-red-900 space-y-2">
+            <p className="font-semibold">{erreur}</p>
+
+            {erreurImageUniquement && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImage(null);
+                  setApercuImage(null);
+                  envoyer(true, true);
+                }}
+                className="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+              >
+                Publier
+              </button>
+            )}
           </div>
         )}
 
-        {similaires.length > 0 && (!erreur || erreurImageUniquement) && (
+        {similaires.length > 0 && !erreur && (
           <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-900 space-y-2">
             <p className="font-semibold">
               Des idées similaires existent déjà :
@@ -284,6 +291,9 @@ export default function CreatePost({
                       Si votre suggestion concerne un cours, veuillez préciser
                       votre année à travers la section public visé.
                     </li>
+                    <li>
+                      Veuillez rédiger l'intitulé complet des cours concernés, sans abréviations ni fautes d'orthographe.
+                    </li>
                   </ul>
                 </div>
               </div>
@@ -302,7 +312,7 @@ export default function CreatePost({
                   contientCaracteresInterdits(content)
                 ) {
                   setErreur(messageCaractereInterdit);
-                } else if (erreur === messageCaractereInterdit) {
+                } else if (erreur === messageCaractereInterdit || erreur === "Veuillez renseigner un titre pour votre idée.") {
                   setErreur(null);
                 }
               }}
@@ -566,7 +576,8 @@ export default function CreatePost({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-[#d5d7d8] rounded-xl transition-colors cursor-pointer"
+            disabled={enCours}
+            className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-[#d5d7d8] rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Annuler
           </button>
@@ -574,22 +585,32 @@ export default function CreatePost({
           <button
             type="submit"
             form="create-post-form"
-            className="px-5 py-2.5 text-sm font-semibold text-white bg-[#253e84] hover:bg-[#1d3169] rounded-xl transition-colors flex items-center gap-2 cursor-pointer"
+            disabled={enCours}
+            className="px-5 py-2.5 text-sm font-semibold text-white bg-[#253e84] hover:bg-[#1d3169] rounded-xl transition-colors flex items-center gap-2 cursor-pointer disabled:bg-slate-400 disabled:cursor-not-allowed"
           >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-              />
-            </svg>
-            Soumettre l&apos;idée
+            {enCours ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                Analyse en cours...
+              </>
+            ) : (
+              <>
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+                  />
+                </svg>
+                Soumettre l&apos;idée
+              </>
+            )}
           </button>
         </div>
       </div >
