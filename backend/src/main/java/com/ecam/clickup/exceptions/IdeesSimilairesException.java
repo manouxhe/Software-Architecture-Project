@@ -16,4 +16,6 @@ public class IdeesSimilairesException extends RuntimeException {
     public List<IdeeSimilaire> getSimilaires() {
         return similaires;
     }
+
+
 }

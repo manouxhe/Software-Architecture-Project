@@ -1,6 +1,8 @@
 "use client";
 
+
 import { useState } from "react";
+import { CATEGORIES } from "@/lib/constantes";
 
 type ReactionKey = "like" | "love" | "light" | "party";
 
@@ -89,6 +91,28 @@ export default function PostContainer({
       initialMonVote === 1 ? "up" : initialMonVote === -1 ? "down" : null
   );
   const [reactions, setReactions] = useState(initialReactions);
+  // Catégorie (modifiable par l'admin)
+  const [categorie, setCategorie] = useState(pubtag);
+  const [editionCategorie, setEditionCategorie] = useState(false);
+  const [erreurCategorie, setErreurCategorie] = useState<string | null>(null);
+
+  const changerCategorie = async (nouvelle: string) => {
+    if (ideeId === undefined) return;
+    setErreurCategorie(null);
+
+    const res = await fetch(`/api/idees/${ideeId}/categorie`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ categorie: nouvelle }),
+    });
+    if (!res.ok) {
+      setErreurCategorie(await res.text());   // ex. "Action réservée aux administrateurs."
+      return;
+    }
+
+    setCategorie(nouvelle);
+    setEditionCategorie(false);
+  };
   const vote = async (direction: "up" | "down") => {
     const value = direction === "up" ? 1 : -1;
 
@@ -252,9 +276,24 @@ export default function PostContainer({
             <span className="bg-[#EEF2FF] text-ecam-blue border border-blue-200 font-bold px-2 py-0.5 rounded-md">
               {academicyear}
             </span>
-            <span className="bg-[#F1F5F9] text-slate-600 border border-slate-200 font-semibold px-2 py-0.5 rounded-md">
-              {pubtag}
-            </span>
+            {editionCategorie ? (
+                <select
+                    value={categorie}
+                    onChange={(e) => changerCategorie(e.target.value)}
+                    className="bg-white text-slate-700 border border-slate-300 font-semibold px-2 py-0.5 rounded-md"
+                >
+                  {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+            ) : (
+                <span className="bg-[#F1F5F9] text-slate-600 border border-slate-200 font-semibold px-2 py-0.5 rounded-md">
+                {categorie}
+              </span>
+            )}
+            {erreurCategorie && (
+                <span className="text-red-600 font-semibold">{erreurCategorie}</span>
+            )}
             {showAuthor && username && (
               <>
                 <span className="text-slate-400">•</span>
@@ -355,6 +394,7 @@ export default function PostContainer({
                 {isAdmin && !isOwner && (
                   <button
                     type="button"
+                    onClick={() => setEditionCategorie((e) => !e)}
                     className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-ecam-gray rounded-lg transition-colors cursor-pointer"
                   >
                     <svg

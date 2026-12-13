@@ -1,13 +1,13 @@
 package com.ecam.clickup.services;
 
 import java.time.LocalDateTime;
-import java.time.Period;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.ecam.clickup.exceptions.AccesRefuseException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -164,7 +164,7 @@ public class IdeeService {
     }
 
     @Transactional
-    public void supprimer(Long id, String raison) {
+    public void supprimer(Long id, String raison, Long userId) {
         Idee idee = ideeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Idée introuvable."));
 
@@ -223,5 +223,23 @@ public class IdeeService {
 
     public List<Idee> findByAuteurId(Long auteurId) {
         return ideeRepository.findByAuteurIdOrderByDateCreationDesc(auteurId);
+    }
+
+    private void verifierAdmin(Long userId) {
+        Utilisateur u = utilisateurService.getById(userId);
+        if (!"ADMIN".equals(u.getRole())) {
+            throw new AccesRefuseException("Action réservée aux administrateurs.");
+        }
+    }
+
+    public Idee modifierCategorie(Long id, String categorie, Long userId) {
+        verifierAdmin(userId);
+        if (categorie == null || categorie.isBlank()) {
+            throw new RuntimeException("La catégorie est obligatoire.");
+        }
+        Idee idee = ideeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Idée introuvable."));
+        idee.setCategorie(categorie.trim());
+        return ideeRepository.save(idee);
     }
 }

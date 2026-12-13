@@ -7,9 +7,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClientResponseException;
 
+import com.ecam.clickup.dto.CategorieRequest;
 import com.ecam.clickup.dto.IdeeProfilResponse;
 import com.ecam.clickup.dto.IdeeSimilaire;
 import com.ecam.clickup.dto.SuppressionRequest;
+import com.ecam.clickup.exceptions.AccesRefuseException;
 import com.ecam.clickup.exceptions.IdeesSimilairesException;
 import com.ecam.clickup.models.Idee;
 import com.ecam.clickup.repositories.ImageRepository;
@@ -71,15 +73,30 @@ public class IdeeController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> supprimer(
             @PathVariable Long id,
-            @RequestBody(required = false) SuppressionRequest req) {
+            @RequestBody(required = false) SuppressionRequest req,
+            @SessionAttribute("userId") Long userId) {
 
-        ideeService.supprimer(id, req != null ? req.raison() : null);
+        ideeService.supprimer(id, req != null ? req.raison() : null, userId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/categorie")
+    public Idee modifierCategorie(
+            @PathVariable Long id,
+            @RequestBody CategorieRequest req,
+            @SessionAttribute("userId") Long userId) {
+
+        return ideeService.modifierCategorie(id, req.categorie(), userId);
     }
 
     @ExceptionHandler(IdeesSimilairesException.class)
     public ResponseEntity<List<IdeeSimilaire>> gererDoublons(IdeesSimilairesException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getSimilaires());
+    }
+
+    @ExceptionHandler(AccesRefuseException.class)
+    public ResponseEntity<String> gererAccesRefuse(AccesRefuseException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
     }
 
     @ExceptionHandler(RestClientResponseException.class)
