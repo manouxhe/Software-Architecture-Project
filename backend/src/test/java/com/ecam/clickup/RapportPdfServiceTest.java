@@ -29,7 +29,7 @@ public class RapportPdfServiceTest {
     private IdeeRepository ideeRepository;
     @Mock
     private ImageService imageService;
-    // on crée lìnstance et on lui injecte les mocks
+    // on crée l'instance et on lui injecte les mocks
     @InjectMocks
     private RapportPdfService rapportPdfService;
 
