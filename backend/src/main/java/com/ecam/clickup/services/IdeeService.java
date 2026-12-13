@@ -98,11 +98,11 @@ public class IdeeService {
         return somme;
     }
 
-    private void verifierLimiteIdee(Idee idee) {
-        if (ideeRepository.countByAuteurIdAndDateCreationAfter(idee.getAuteur().getId(),
-                LocalDateTime.now().minus(Period.ofDays(7))) >= maxParSemaine) {
+    private void verifierLimiteIdee(Long userId) {
+        if (ideeRepository.countByAuteurIdAndDateCreationAfter(userId,
+                LocalDateTime.now().minusDays(7)) >= maxParSemaine) {
             throw new RuntimeException(
-                    "Le nombre limite d'idées envoyées au cours des 7 derniers jours est dépassée. ");
+                    "Vous avez atteint la limite de " + maxParSemaine + " idées sur les 7 derniers jours.");
         }
     }
 
@@ -114,6 +114,7 @@ public class IdeeService {
     }
 
     public Idee creer(Idee idee, boolean forcer, Long userId) {
+        verifierLimiteIdee(userId);
         String contextePublic = (idee.getAnneeConcernee() != null
                 && !idee.getAnneeConcernee().isBlank()
                 && !idee.getAnneeConcernee().equals("Tous les élèves"))
@@ -148,7 +149,7 @@ public class IdeeService {
 
         idee.setDateCreation(LocalDateTime.now());
 
-        verifierLimiteIdee(idee);
+
 
         if (!forcer) {
             verifierDoublons(idee);

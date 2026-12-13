@@ -24,36 +24,67 @@
 ## Modèle de données et persistance (SQLite)
 
 
+## Publication d'une idée - règles métiers
+Avant d'être enregistrée, chaque idée passe par une série de vérifications dans
+`IdeeService.creer()`:
+1. **Limite de publication** : une requête en base.
+2. **Check de profanité** : Est-ce que le contenu est correct et approprié ?(voir *Algorithme de profanity*)
+2. **Validation par le LLM** : est-ce une idée valide + est-ce que l'image est appropriée ?(voir *intégration LLM*)
+3. **Détection de doublons** : embeddings (voir *Algorithme de similarité*)
+4. **Sauvegarde** de l'idée et de son embedding.
+
+Si une étape échoue, les suivantes ne sont pas exécutées. Un étudiant qui a atteint
+sa limite ne déclenche donc aucun appel au LLM ni au service d'embeddings.
+
+### Limite de publication
+Chaque étudiant peut publier au maximum **5 idées sur les 7 derniers jours**
+(fenêtre glissante, et non par semaine calendaire). Cela évite le spam et incite
+à proposer des idées réfléchies.
+
+- La limite se configure dans `application.properties` (clé `ideas.max-per-week`).
+- Le comptage est fait par une requête dérivée Spring Data :
+  `countByAuteurIdAndDateCreationAfter(auteurId, maintenant - 7 jours)`.
+- La limite s'applique même avec `?forcer=true` : forcer ne contourne que la
+  détection de doublons.
+- Si la limite est atteinte, le backend répond **400 Bad Request** avec le message
+  « Vous avez atteint la limite de 5 idées sur les 7 derniers jours. »
+
 
 ## Algorithme de profanity
 
-## Algorithme de similarité 
+## Intégration LLM & Embeddings
+A modifier
 
+
+## Algorithme de similarité
 
 ### Objectif
 Avant de publier une idée, le système vérifie si une idée au sens proche existe
 déjà, pour éviter les doublons et concentrer les votes sur une seule proposition.
 
 ### Principe
-On compare le **sens** des textes, et pas leurs mots. Chaque texte est converti en
-**embedding** (un vecteur qui représente son sens) par le modèle
+On compare le **sens** des textes, et pas leurs mots. Le titre de chaque idée est
+converti en **embedding** (un vecteur qui représente son sens) par le modèle
 `paraphrase-multilingual-mpnet-base-v2` (sentence-transformers). Ce modèle est
 pré-entraîné, multilingue et spécialisé dans la détection de paraphrases.
 
 Les vecteurs sont normalisés, donc la similarité cosinus se réduit à un produit
-scalaire : `similarité(A, B) = A · B`. Au-delà du seuil de 0.55 (à modifier dans backend/src/main/java/com.ecam.clickup/services/IdeeService), deux idées sont
-considérées comme similaires.
+scalaire : `similarité(A, B) = A · B`. Au-delà d'un seuil de **0.55**, deux idées
+sont considérées comme similaires. Le seuil se configure dans
+`backend/src/main/resources/application.properties` (clé `ideas.similarity-threshold`).
 
 ### Fonctionnement
     [React] → [Spring Boot] → POST /embed → [Service Python FastAPI]
 
 1. L'étudiant soumet une idée (`POST /api/idees`).
-2. `IdeeService` récupère l'embedding auprès du service Python et le compare
-   aux idées existantes.
-3. Si des idées similaires sont trouvées, le backend répond **409 Conflict** avec
-   la liste de ces idées.
+2. `IdeeService` récupère l'embedding du titre auprès du service Python et le
+   compare aux embeddings des idées existantes, stockés en base.
+3. Si des idées dépassent le seuil, le backend répond **409 Conflict** avec les
+   5 idées les plus proches.
 4. L'étudiant peut alors voter pour une idée existante, ou publier quand même
    avec `?forcer=true`.
+5. À la sauvegarde, l'embedding de la nouvelle idée est stocké en base : il n'est
+   calculé qu'une seule fois.
 
 ### Choix d'architecture
 - **Microservice Python séparé** : les outils de ML existent en Python. Le modèle
@@ -62,10 +93,10 @@ considérées comme similaires.
   l'utilisateur garde le dernier mot.
 - **Exception métier + `@ExceptionHandler`** : la détection reste dans la couche
   service, et le controller ne fait que traduire le résultat en HTTP.
+- **Seuil configurable** : il est réglable sans recompiler le code.
 
 
-## Règles métier et intégration IA (LLM & Embeddings)
-A modifier
+
 
 ## Sécurité et gestion des droits
 parler de l'authentification
