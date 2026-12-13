@@ -85,22 +85,25 @@ Avant de lancer l'application localement, assurez-vous de disposer des environne
 * **Java** (pour le backend Spring Boot)
 * **Node.js** & **npm** (pour le frontend Next.js et le service de traitement)
 
-### Installation des dépendances du service IA (LLM & traitement d'images)
-Si vous installez les dépendances manuellement en dehors de Docker, exécutez les commandes suivantes dans votre terminal :
+### Installation des dépendances des services IA (LLM, images & similarité)
 
-#### 1. Dépendances Python
-```bash
-pip install groq
-python -m pip install fastapi uvicorn groq
+Si vous installez les dépendances manuellement en dehors de Docker, exécutez les commandes suivantes dans votre terminal : :
+
+1. Dépendances Python
+
+```
+python -m pip install fastapi uvicorn groq sentence-transformers
 ```
 
-#### 2. Dépendances Node.js
-```bash
+2. Dépendances Node.js
+
+```
 npm install express
 npm install @google/genai
 npm install sharp
 npm install -D @types/sharp
 ```
+
 
 ## Installation locale
 
