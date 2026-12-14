@@ -43,7 +43,7 @@ public class RapportPdfService {
             throw new IllegalArgumentException("Aucune idée à inclure dans le rapport PDF.");
         }
 
-        List<Idee> toutesLesIdees = ideeRepository.findAll();
+        List<Idee> toutesLesIdees = ideeRepository.findAllNotDeleted();
         String xhtml = construireXhtml(ideesSelectionnees, toutesLesIdees);
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {

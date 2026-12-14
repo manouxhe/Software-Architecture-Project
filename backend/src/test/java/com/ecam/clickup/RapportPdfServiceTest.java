@@ -62,13 +62,13 @@ public class RapportPdfServiceTest {
         validee.setScoreFinal(22);
         validee.setIdee(idee1);
 
-        when(ideeRepository.findAll()).thenReturn(List.of(idee1));
+        when(ideeRepository.findAllNotDeleted()).thenReturn(List.of(idee1));
         byte[] pdfBytes = rapportPdfService.genererRapportTopIdees(List.of(validee));
         // vérification
         assertNotNull(pdfBytes);
         assertTrue(pdfBytes.length > 0, "Le PDF généré ne doit pas être vide");
         String signaturePdf = new String(pdfBytes, 0, 5, StandardCharsets.US_ASCII);
         assertEquals("%PDF-", signaturePdf);
-        verify(ideeRepository, times(1)).findAll();
+        verify(ideeRepository, times(1)).findAllNotDeleted();
     }
 }
