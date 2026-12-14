@@ -160,7 +160,7 @@ public class Idee {
         return deleteReason;
     }
 
-    public void SetDeleteReason(String deleteReason) {
+    public void setDeleteReason(String deleteReason) {
         this.deleteReason = deleteReason;
     }
 
