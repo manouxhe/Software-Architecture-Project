@@ -12,6 +12,9 @@ public record IdeeProfilResponse(
         LocalDateTime dateCreation,
         int scoreUp,
         int scoreDown,
-        String imageUrl
+        String imageUrl,
+        String deleteReason,
+        LocalDateTime deleteDate,
+        String authorPseudo
 ) {
 }
