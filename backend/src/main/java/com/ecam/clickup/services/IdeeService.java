@@ -79,6 +79,8 @@ public class IdeeService {
         // comparaison avec les embedddings des idées déjà en base
         List<IdeeSimilaire> resultats = new ArrayList<>();
         for (Idee idee : ideeRepository.findAll()) {
+            if (Idee.STATUT_SUPPRIMEE.equals(idee.getStatut()))
+                continue;
             if (idee.getEmbedding() == null)
                 continue;
             float score = produitScalaire(vecteur, idee.getEmbedding());
@@ -163,15 +165,25 @@ public class IdeeService {
         return ideeRepository.save(idee);
     }
 
+    // Suppression "logique" : l'idée reste en base avec le statut SUPPRIMEE
     @Transactional
     public void supprimer(Long id, String raison, Long userId) {
+        verifierAdmin(userId); // seul un admin peut supprimer (renvoie 403 sinon)
+
         Idee idee = ideeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Idée introuvable."));
 
-        voteRepository.deleteByIdeeId(id);
-        reactionRepository.deleteByIdeeId(id);
-        imageRepository.deleteByIdeeId(id);
-        ideeRepository.delete(idee);
+        if (Idee.STATUT_SUPPRIMEE.equals(idee.getStatut())) {
+            throw new RuntimeException("Cette idée est déjà supprimée.");
+        }
+
+        idee.setStatut(Idee.STATUT_SUPPRIMEE);
+        idee.setDeleteReason(raison);
+        idee.setDeleteDate(LocalDateTime.now());
+        ideeRepository.save(idee);
+
+        // On ne supprime plus les votes, les réactions ni l'image :
+        // l'idée doit rester consultable dans l'onglet "Idées supprimées" du profil.
     }
 
     public List<Idee> findAll() {
@@ -222,7 +234,7 @@ public class IdeeService {
     }
 
     public List<Idee> findByAuteurId(Long auteurId) {
-        return ideeRepository.findByAuteurIdOrderByDateCreationDesc(auteurId);
+        return ideeRepository.findActiveByAuthor(auteurId);
     }
 
     private void verifierAdmin(Long userId) {
@@ -241,5 +253,14 @@ public class IdeeService {
                 .orElseThrow(() -> new RuntimeException("Idée introuvable."));
         idee.setCategorie(categorie.trim());
         return ideeRepository.save(idee);
+    }
+
+    // ADMIN -> every deleted idea | ELEVE -> only their own
+    public List<Idee> findDeleted(Long userId) {
+        Utilisateur user = utilisateurService.getById(userId);
+        if ("ADMIN".equals(user.getRole())) {
+            return ideeRepository.findByStatutOrderByDeleteDateDesc(Idee.STATUT_SUPPRIMEE);
+        }
+        return ideeRepository.findByAuteurIdAndStatutOrderByDeleteDateDesc(userId, Idee.STATUT_SUPPRIMEE);
     }
 }
