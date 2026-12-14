@@ -45,20 +45,35 @@ public class IdeeController {
     @GetMapping("/mes-idees")
     public List<IdeeProfilResponse> getMesIdees(@SessionAttribute("userId") Long userId) {
         return ideeService.findByAuteurId(userId).stream()
-                .map(idee -> new IdeeProfilResponse(
-                        idee.getId(),
-                        idee.getTitre(),
-                        idee.getDescription(),
-                        idee.getCategorie(),
-                        idee.getAnneeConcernee(),
-                        idee.getStatut(),
-                        idee.getDateCreation(),
-                        idee.getScoreUp(),
-                        idee.getScoreDown(),
-                        imageRepository.findByIdeeId(idee.getId()).isEmpty()
-                                ? null
-                                : "/api/images/" + idee.getId()))
+                .map(this::toProfileResponse)
                 .toList();
+    }
+
+    // ADMIN: every deleted idea | ELEVE: only their own
+    @GetMapping("/deleted")
+    public List<IdeeProfilResponse> getDeletedIdeas(@SessionAttribute("userId") Long userId) {
+        return ideeService.findDeleted(userId).stream()
+                .map(this::toProfileResponse)
+                .toList();
+    }
+
+    private IdeeProfilResponse toProfileResponse(Idee idee) {
+        return new IdeeProfilResponse(
+                idee.getId(),
+                idee.getTitre(),
+                idee.getDescription(),
+                idee.getCategorie(),
+                idee.getAnneeConcernee(),
+                idee.getStatut(),
+                idee.getDateCreation(),
+                idee.getScoreUp(),
+                idee.getScoreDown(),
+                imageRepository.findByIdeeId(idee.getId()).isEmpty()
+                        ? null
+                        : "/api/images/" + idee.getId(),
+                idee.getDeleteReason(),
+                idee.getDeleteDate(),
+                idee.getAuteur() != null ? idee.getAuteur().getPseudo() : null);
     }
 
     @PostMapping
