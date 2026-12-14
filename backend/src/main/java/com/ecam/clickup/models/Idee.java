@@ -16,6 +16,7 @@ import jakarta.persistence.Transient;
 
 @Entity
 public class Idee {
+    public static final String STATUT_SUPPRIMEE = "SUPPRIMEE";
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id; // PK_id
@@ -28,6 +29,8 @@ public class Idee {
     private String anneeConcernee;
     private String statut;
     private LocalDateTime dateCreation;
+    private String deleteReason;
+    private LocalDateTime deleteDate;
     private int scoreUp;
     private int scoreDown;
     @Convert(converter = FloatArrayConverter.class)
@@ -151,5 +154,21 @@ public class Idee {
 
     public void setMonVote(Integer monVote) {
         this.monVote = monVote;
+    }
+
+    public String getDeleteReason() {
+        return deleteReason;
+    }
+
+    public void SetDeleteReason(String deleteReason) {
+        this.deleteReason = deleteReason;
+    }
+
+    public LocalDateTime getDeleteDate() {
+        return deleteDate;
+    }
+
+    public void setDeleteDate(LocalDateTime deleteDate) {
+        this.deleteDate = deleteDate;
     }
 }
