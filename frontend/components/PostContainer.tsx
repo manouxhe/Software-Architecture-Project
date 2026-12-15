@@ -33,6 +33,10 @@ const STATUS_STYLES = {
     label: "Archivée",
     className: "bg-slate-100 text-slate-500 border-slate-200",
   },
+  deleted: {
+    label: "Supprimée",
+    className: "bg-red-50 text-red-700 border-red-200",
+  },
 } as const;
 
 interface PostProps {

@@ -7,7 +7,7 @@ import PostContainer from '@/components/PostContainer';
 import ModerationNotice from '@/components/ModerationNotice';
 import { useCurrentUser } from '@/lib/useCurrentUser'; 
 
-type Tab = 'published' | 'upvoted' | 'notifications';
+type Tab = 'published' | 'upvoted' | 'notifications' | 'deleted';
 
 type ProfileIdea = {
   id: number;
@@ -20,6 +20,9 @@ type ProfileIdea = {
   scoreUp: number;
   scoreDown: number;
   imageUrl?: string | null;
+  deleteReason?: string | null;
+  deleteDate?: string | null;
+  authorPseudo?: string | null;
 };
 
 
@@ -72,6 +75,13 @@ const TABS: { id: Tab; label: string; shortLabel: string; count: number; icon: s
     count: NOTICES.length,
     icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
   },
+  {
+    id: 'deleted',
+    label: 'Mes idées supprimées',
+    shortLabel: 'Supprimées',
+    count: 0,
+    icon: 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+  },
 ];
 
 export default function ProfilePage() {
@@ -81,9 +91,12 @@ export default function ProfilePage() {
   const [ideasLoading, setIdeasLoading] = useState(true);
   const [ideasError, setIdeasError] = useState<string | null>(null);
   const [ideasReloadKey, setIdeasReloadKey] = useState(0);
-  const { user, loading, error, retry, updateCurrentUser } = useCurrentUser();
+  const { user, loading, error, retry, updateCurrentUser, isAdmin } = useCurrentUser();
   const currentUserId = user?.id;
+  const [deletedIdeas, setDeletedIdeas] = useState<ProfileIdea[]>([]);
+  const [deletedLoading, setDeletedLoading] = useState(true);
 
+  // 1) "Mes idées publiées" tab
   useEffect(() => {
     if (loading || currentUserId === undefined) return;
     let cancelled = false;
@@ -110,6 +123,31 @@ export default function ProfilePage() {
       cancelled = true;
     };
   }, [loading, currentUserId, ideasReloadKey]);
+
+  // 2) "Idées supprimées" tab
+  useEffect(() => {
+    if (loading || currentUserId === undefined) return;
+    let cancelled = false;
+
+    async function loadDeletedIdeas() {
+      setDeletedLoading(true);
+      try {
+        const response = await fetch('/api/idees/deleted');
+        if (!response.ok) throw new Error('Unable to load deleted ideas.');
+        const ideas = (await response.json()) as ProfileIdea[];
+        if (!cancelled) setDeletedIdeas(ideas);
+      } catch {
+        if (!cancelled) setDeletedIdeas([]);
+      } finally {
+        if (!cancelled) setDeletedLoading(false);
+      }
+    }
+
+    void loadDeletedIdeas();
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, currentUserId]);
 
   const notices = NOTICES.map((n) => <ModerationNotice key={n.reference} {...n} />);
 
@@ -200,7 +238,9 @@ export default function ProfilePage() {
                       <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" d={tab.icon} />
                       </svg>
-                      <span className="hidden sm:inline">{tab.label}</span>
+                      <span className="hidden sm:inline">
+                        {tab.id === 'deleted' && isAdmin ? 'Idées supprimées' : tab.label}
+                      </span>
                       <span className="sm:hidden">{tab.shortLabel}</span>
                       {tab.id === 'notifications' ? (
                         <span className="w-2 h-2 rounded-full bg-red-500" aria-label={`${tab.count} nouvelle(s)`} />
@@ -210,7 +250,11 @@ export default function ProfilePage() {
                             isActive ? 'bg-ecam-blue text-white' : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {tab.id === 'published' ? myIdeas.length : tab.count}
+                          {tab.id === 'published'
+                            ? myIdeas.length
+                            : tab.id === 'deleted'
+                              ? deletedIdeas.length
+                              : tab.count}
                         </span>
                       )}
                     </button>
@@ -263,6 +307,44 @@ export default function ProfilePage() {
                 UPVOTED_POSTS.map(({ id, ...post }) => <PostContainer key={id} {...post} isAdmin={false} />)}
 
               {activeTab === 'notifications' && notices}
+
+              {activeTab === 'deleted' && (
+                <>
+                  {deletedLoading && <p className="p-6 text-sm text-slate-500">Chargement…</p>}
+                  {!deletedLoading && deletedIdeas.length === 0 && (
+                    <p className="p-6 rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
+                      Aucune idée supprimée.
+                    </p>
+                  )}
+                  {!deletedLoading && deletedIdeas.map((idea) => (
+                    <div key={idea.id} className="space-y-3">
+                      <PostContainer
+                        showAuthor={isAdmin}
+                        username={idea.authorPseudo ?? undefined}
+                        isAdmin={false}
+                        isOwner={false}
+                        academicyear={idea.anneeConcernee ?? 'Tous'}
+                        pubtag={idea.categorie ?? 'Sans catégorie'}
+                        pubdate={idea.dateCreation ? new Date(idea.dateCreation).toLocaleDateString('fr-BE') : 'Date inconnue'}
+                        pubtitle={idea.titre}
+                        pubcontent={idea.description ?? ''}
+                        initialVotes={idea.scoreUp - idea.scoreDown}
+                        initialReactions={{}}
+                        status="deleted"
+                        imageUrl={idea.imageUrl ?? undefined}
+                      />
+                      <ModerationNotice
+                        reference={`#IDEE-${idea.id}`}
+                        postTitle={idea.titre}
+                        reason={idea.deleteReason ?? 'Non précisé'}
+                        message={`Idée retirée du fil par un modérateur le ${
+                          idea.deleteDate ? new Date(idea.deleteDate).toLocaleDateString('fr-BE') : '—'
+                        }.`}
+                      />
+                    </div>
+                  ))}
+                </>
+              )}
             </section>
           </div>
         </div>
