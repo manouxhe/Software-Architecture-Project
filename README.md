@@ -63,11 +63,30 @@ L'objectif de ce projet est de concevoir une plateforme collaborative centralis�
 
 ## Fonctionnement du site
 
-*À compléter...*
+L'application repose sur un ensemble de règles garantissant la qualité des propositions et la sécurité des accès :
+
+- **Contrôle d'accès :** L'accès aux fonctionnalités d'administration est strictement restreint aux comptes disposant du rôle de modérateur.
+- **Pipeline de validation avant publication :** Lorsqu'une idée est soumise, le backend applique 5 étapes de vérification successives avant toute sauvegarde en base de données :
+  1. **Limitation de fréquence :** Un utilisateur est limité à un nombre maximal de publications par semaine.
+  2. **Modération par algorithme :** Comparaison algorithmique pour s'assurer qu'aucun propos vulgaire ne soit présent.
+  3. **Modération par LLM :** Le texte est analysé via Groq (avec basculement vers Gemini en cas d'indisponibilité) pour filtrer les propos inappropriés et catégoriser l'idée.
+  4. **Modération visuelle :** Si une image est jointe, elle est analysée via Gemini afin de valider sa conformité avant stockage.
+  5. **Détection des doublons :** Le texte est converti en vecteur et comparé par similarité aux idées existantes. Si un doublon dépasse le seuil défini, la publication est bloquée et les idées similaires sont renvoyées à l'utilisateur (sauf s'il force explicitement la publication).
+- **Classement et popularité :** Chaque idée dispose d'un score calculé à partir des votes positifs et négatifs (`upvote` et `downvote`) ainsi que des réactions de la communauté. Cela permet de trier le fil d'actualité des idées les mieux votées aux moins votées.
+- **Envoi d'un rapport périodique automatisé :** L'application génère un rapport PDF récapitulatif des idées soumises et l'expédie automatiquement par e-mail au responsable.
+
 
 ## Parcours utilisateur
 
-*À compléter...*
+### Parcours Etudiant
+1. **Connexion :** L'étudiant se connecte pour accéder à la plateforme.
+2. **Exploration du fil d'actualité :** Depuis l'accueil, il consulte les propositions existantes, utilise la barre de recherche ou les filtres et soutient les idées pertinentes via les votes et réactions.
+3. **Soumission d'une idée :** Il remplit le formulaire de proposition (titre, public visé, description et image optionnelle).
+4. **Suivi sur le profil :** Depuis son espace personnel, il retrouve l'ensemble de ses propres publications ainsi que la liste des idées qu'il a soutenues.
+
+### Parcours Modérateur
+1. **Accès à l'espace modération :** Le modérateur se connecte avec un compte privilégié et accède à l'interface de gestion dédiée.
+2. **Contrôle et suppression :** Il passe en revue les idées publiées et peut retirer tout contenu inapproprié ou hors sujet en sélectionnant un motif de modération.
 
 ## Base de données
 
