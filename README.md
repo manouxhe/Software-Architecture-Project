@@ -38,7 +38,6 @@ L'application s'articule autour de **deux espaces distincts** selon le profil de
 * [Obtention des clés API](#obtention-des-clés-api)
 * [Lancer le site web](#lancer-le-site-web)
 * [Organisation du dépôt](#organisation-du-dépôt)
-* [Dépannage](#dépannage)
 * [Recommandations d'amélioration](#recommandations-damélioration)
 * [Notre équipe](#notre-équipe)
 
@@ -180,20 +179,38 @@ GEMINI_API_KEY=votre_cle_gemini_ici
 ```
 
 ## Lancer le site web
+Une fois le fichier `.env` configuré à la racine du projet, vous pouvez démarrer le site en faisant un lancement avec Docker Compose.  
+Cette méthode démarre automatiquement l'ensemble des conteneurs (Frontend, Backend et services IA):
+1. Ouvrez un terminal à la racine du projet.
+2. Lancez les services :
+  ```bash
+   docker compose up --build
+  ```
+Une fois tous les services démarrés, accédez à l'application sur http://localhost:3000.  
+Pour arrêter l'application, exécutez la commande suivante dans un terminal à la racine du projet :
+  ```bash
+   docker compose down
+  ```
 
-*À compléter...*
 
 ## Organisation du dépôt
-
-*À compléter...*
-
-## Dépannage
-
-*À compléter...*
+```text
+Software-Architecture-Project/
+├── frontend/               
+├── backend/                
+├── LLM/     
+├── embedding-service/
+├── profanity-checker-fr-main/ 
+├── docker-compose.yml                  
+└── README.md               
+```
 
 ## Recommandations d'amélioration
 
-*À compléter...*
+Bien que l'architecture actuelle réponde aux besoins fonctionnels du prototype, plusieurs évolutions techniques permettraient de préparer l'application à un déploiement à grande échelle au sein de l'école :
+
+- **Authentification institutionnelle :** Connecter l'application au système d'authentification de l'ECAM (SSO) afin de simplifier la connexion des étudiants et sécuriser l'accès.
+- **Gestion des quotas des appels IA :** L'utilisation actuelle de deux clés API gratuites limite le traitement à environ 10 requêtes par minute. Pour absorber des pics d'utilisation simultanée, il serait pertinent de passer à des plans payants avec des plafonds plus élevés ou de mettre en place une file d'attente dans l'étape de modération.
 
 ## Notre équipe
 
