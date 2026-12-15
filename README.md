@@ -103,9 +103,9 @@ flowchart LR
     User(["Étudiant / Modérateur"]) --> Front["Frontend<br/>Next.js / React"]
     Front <-->|"API REST"| Back["Backend<br/>Spring Boot"]
     Back <-->|"SQL"| DB[("SQLite")]
-    Back <-->|"HTTP POST /analyse & /analyse-image"| LLM["Service Modération & LLM<br/>Node.js / Groq / Gemini"]
-    Back <-->|"HTTP POST /embed"| Embed["Service Similarité<br/>Python / FastAPI"]
-    Back -->|"SMTP + PDF"| Mail(["Responsable ECAM"])
+    Back <-->|"HTTP POST "| LLM["Groq / Gemini"]
+    Back <-->|"HTTP POST"| EmbeddingService["Service Similarité<br/>Python "]
+    Back -->|"PDF"| Mail(["Responsable ECAM"])
 ```
 
 ## Prérequis au bon fonctionnement du site
