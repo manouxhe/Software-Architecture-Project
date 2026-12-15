@@ -89,12 +89,24 @@ L'application repose sur un ensemble de règles garantissant la qualité des pro
 2. **Contrôle et suppression :** Il passe en revue les idées publiées et peut retirer tout contenu inapproprié ou hors sujet en sélectionnant un motif de modération.
 
 ## Base de données
-
+1. Choix de base de donnée
+2. les entités métier (utilisateurs, idées,...)
+3. Lien avec Docker (conservation de données)
 *À compléter...*
 
 ## Architecture et flux
+L'application repose sur une architecture découpée en microservices, où le backend joue le rôle de chef d'orchestre entre l'interface utilisateur, la base de données et les services d'intelligence artificielle.
 
-*À compléter...*
+### Schéma d'architecture
+```mermaid
+flowchart LR
+    User(["Étudiant / Modérateur"]) --> Front["Frontend<br/>Next.js / React"]
+    Front <-->|"API REST"| Back["Backend<br/>Spring Boot"]
+    Back <-->|"SQL"| DB[("SQLite")]
+    Back <-->|"HTTP POST /analyse & /analyse-image"| LLM["Service Modération & LLM<br/>Node.js / Groq / Gemini"]
+    Back <-->|"HTTP POST /embed"| Embed["Service Similarité<br/>Python / FastAPI"]
+    Back -->|"SMTP + PDF"| Mail(["Responsable ECAM"])
+```
 
 ## Prérequis au bon fonctionnement du site
 
