@@ -260,15 +260,11 @@ export default function DeletePost({
 
               <div className="space-y-1 text-xs leading-relaxed">
                 <p className="font-bold text-red-950">
-                  Action irréversible
+                  Retrait du fil
                 </p>
                 <p className="text-red-800">
-                  Cette idée sera définitivement supprimée
-                  {/*}
-                  et un email automatique sera envoyé à{" "}
-                  <span className="font-semibold text-red-950">{username}</span>{" "}
-                  pour l&apos;informer de cette décision.
-                  */}
+                  Cette idée sera retirée du fil. Elle restera visible par son auteur et par les
+                  administrateurs dans l&apos;onglet « Idées supprimées ».
                 </p>
               </div>
             </div>
