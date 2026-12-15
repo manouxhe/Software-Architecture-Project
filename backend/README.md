@@ -7,12 +7,12 @@
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 
 ## Table des matières
-- [Présentation et architecture en couches](#présentation-et-architecture-en-couches)
 - [Arborescence du dossier backend](#arborescence-du-dossier-backend)
 - [Modèle de données et persistance (SQLite)](#modèle-de-données-et-persistance-sqlite)
+- [Publication d'une idée - règles métiers](#publication-dune-idée---règles-métiers)
 - [Algorithme de profanity](#algorithme-de-profanity)
+- [Intégration LLM](#intégration-llm)
 - [Algorithme de similarité](#algorithme-de-similarité)
-- [Règles métier et intégration IA (LLM & Embeddings)](#règles-métier-et-intégration-ia-llm--embeddings)
 - [Sécurité et gestion des droits](#sécurité-et-gestion-des-droits)
 - [Tests unitaires et stratégie de validation](#tests-unitaires-et-stratégie-de-validation)
 
@@ -22,7 +22,10 @@
 
 
 ## Modèle de données et persistance (SQLite)
-
+1. Diagramme relationnel
+2. unicité de données ( ne peut voter qu'une fois, id)
+3. suppression en cascade (modérateur supprime une idée, qu'est-ce qui est supprimé avec?
+4. Comment les images sont stockés
 
 ## Publication d'une idée - règles métiers
 Avant d'être enregistrée, chaque idée passe par une série de vérifications dans
@@ -52,7 +55,9 @@ Chaque étudiant peut publier au maximum **5 idées sur les 7 derniers jours**
 
 ## Algorithme de profanity
 
-## Intégration LLM & Embeddings
+A modifier...
+
+## Intégration LLM
 A modifier
 
 
@@ -99,6 +104,7 @@ sont considérées comme similaires. Le seuil se configure dans
 
 
 ## Sécurité et gestion des droits
-parler de l'authentification
-
+parler de l'authentification  
+A modifier...
 ## Tests unitaires et stratégie de validation
+A modifier...
