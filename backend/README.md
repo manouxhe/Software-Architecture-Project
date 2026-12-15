@@ -19,7 +19,88 @@
 ---
 
 ## Arborescence du dossier backend
-
+```text
+backend/
+├── HTTP Request/
+│   ├── tests_creation_idee.http
+│   ├── tests_idees_validees.http
+│   ├── tests_inscriptions_email.http
+│   └── tests_similarites_idees.http
+├── src/
+│   ├── main/
+│   │   ├── java/com/ecam/clickup/
+│   │   │   ├── client/
+│   │   │   │   ├── EmbeddingClient.java
+│   │   │   │   └── ProfanityClient.java
+│   │   │   ├── config/
+│   │   │   │   ├── AuthInterceptor.java
+│   │   │   │   ├── DatabaseSeeder.java
+│   │   │   │   ├── PasswordConfig.java
+│   │   │   │   ├── UtilisateurMigration.java
+│   │   │   │   └── WebConfig.java
+│   │   │   ├── controllers/
+│   │   │   │   ├── AuthController.java
+│   │   │   │   ├── IdeeController.java
+│   │   │   │   ├── IdeeValideeController.java
+│   │   │   │   ├── ImageController.java
+│   │   │   │   ├── ReactionController.java
+│   │   │   │   ├── UtilisateurController.java
+│   │   │   │   └── VoteController.java
+│   │   │   ├── dto/
+│   │   │   │   ├── CategorieRequest.java
+│   │   │   │   ├── IdeeProfilResponse.java
+│   │   │   │   ├── IdeeSimilaire.java
+│   │   │   │   ├── LoginRequest.java
+│   │   │   │   ├── ProfileUpdateRequest.java
+│   │   │   │   ├── ReactionRequest.java
+│   │   │   │   ├── ResultatVote.java
+│   │   │   │   ├── SuppressionRequest.java
+│   │   │   │   ├── TransfertTopResponse.java
+│   │   │   │   └── VoteRequest.java
+│   │   │   ├── exceptions/
+│   │   │   │   ├── AccesRefuseException.java
+│   │   │   │   └── IdeesSimilairesException.java
+│   │   │   ├── models/
+│   │   │   │   ├── FloatArrayConverter.java
+│   │   │   │   ├── Idee.java
+│   │   │   │   ├── IdeeValidee.java
+│   │   │   │   ├── Image.java
+│   │   │   │   ├── Reaction.java
+│   │   │   │   ├── Utilisateur.java
+│   │   │   │   └── Vote.java
+│   │   │   ├── repositories/
+│   │   │   │   ├── IdeeRepository.java
+│   │   │   │   ├── IdeeValideeRepository.java
+│   │   │   │   ├── ImageRepository.java
+│   │   │   │   ├── ReactionRepository.java
+│   │   │   │   ├── UtilisateurRepository.java
+│   │   │   │   └── VoteRepository.java
+│   │   │   ├── services/
+│   │   │   │   ├── EmailService.java
+│   │   │   │   ├── IdeeService.java
+│   │   │   │   ├── IdeeValideeService.java
+│   │   │   │   ├── ImageService.java
+│   │   │   │   ├── RapportPdfService.java
+│   │   │   │   ├── ReactionService.java
+│   │   │   │   ├── UtilisateurService.java
+│   │   │   │   └── VoteService.java
+│   │   │   └── ClickupApplication.java
+│   │   └── resources/
+│   │       └── application.properties
+│   └── test/
+│       └── java/com/ecam/clickup/
+│           ├── AccesRefuseExceptionTest.java
+│           ├── ClickupApplicationTests.java
+│           ├── EmailServiceTest.java
+│           ├── IdeeServiceTest.java
+│           ├── ProfanityClientTest.java
+│           └── RapportPdfServiceTest.java
+├── Dockerfile
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+└── README.md
+```
 
 ## Modèle de données et persistance (SQLite)
 1. Diagramme relationnel
@@ -58,8 +139,13 @@ Chaque étudiant peut publier au maximum **5 idées sur les 7 derniers jours**
 A modifier...
 
 ## Intégration LLM
-A modifier
 
+Avant d'enregistrer une nouvelle idée en base de données, le backend soumet son contenu à un contrôle de modération assuré par un LLM (**Groq** en priorité, puis **Gemini**). **Gemini** agit comme modèle de secours (*fallback*) lorsqu'un dépassement du quota de requêtes autorisées survient sur Groq.
+
+### Fonctionnement
+- **Modération textuelle :** Analyse du titre et de la description afin de détecter tout contenu inapproprié ou hors sujet.
+- **Modération visuelle :** Inspection de l'image jointe à la publication afin de s'assurer qu'elle est respectueuse.
+- **Décision et retour :** Le service renvoie un verdict structuré indiquant si la publication est autorisée ou rejetée, accompagné du motif. En cas de refus, `IdeeService` bloque l'enregistrement.
 
 ## Algorithme de similarité
 
