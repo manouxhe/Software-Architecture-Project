@@ -90,11 +90,21 @@ backend/
 │   └── test/
 │       └── java/com/ecam/clickup/
 │           ├── AccesRefuseExceptionTest.java
+│           ├── AuthControllerTest.java
+│           ├── AuthInterceptorTest.java
 │           ├── ClickupApplicationTests.java
 │           ├── EmailServiceTest.java
+│           ├── FloatArrayConverterTest.java
+│           ├── IdeeServiceCreationTest.java
 │           ├── IdeeServiceTest.java
+│           ├── IdeeValideeServiceTest.java
+│           ├── ImageServiceTest.java
+│           ├── PasswordEtDonneesSensiblesTest.java
 │           ├── ProfanityClientTest.java
-│           └── RapportPdfServiceTest.java
+│           ├── RapportPdfServiceTest.java
+│           ├── ReactionServiceTest.java
+│           ├── UtilisateurServiceTest.java
+│           └── VoteServiceTest.java
 ├── Dockerfile
 ├── mvnw
 ├── mvnw.cmd
@@ -274,4 +284,72 @@ app.auth.dev-user-id=1
 - **Cookie `Secure` :** à activer dès que l'application est servie en HTTPS.
 
 ## Tests unitaires et stratégie de validation
-A modifier...
+
+### Stratégie
+Le backend est validé à trois niveaux :
+
+1. **Tests unitaires (JUnit 5 + Mockito)** : chaque service est testé seul. Les repositories, les clients HTTP (LLM, embeddings) et l'envoi d'e-mails sont remplacés par des *mocks*. Les tests n'ont donc besoin ni de la base SQLite, ni du LLM, ni du service Python, et tournent en quelques secondes.
+2. **Tests des clients HTTP** : `ProfanityClient` est testé contre un faux serveur HTTP local (`com.sun.net.httpserver.HttpServer`) qui renvoie des réponses JSON préparées, pour vérifier la traduction des erreurs `400` en refus.
+3. **Test d'intégration et tests manuels** : `ClickupApplicationTests` (`@SpringBootTest`) vérifie que le contexte Spring démarre. Les fichiers `.http` du dossier `HTTP Request/` permettent de rejouer à la main les scénarios complets (création d'idée, doublons, idées validées, inscription) sur le backend lancé.
+
+Conventions utilisées dans les tests :
+- noms de méthodes au format `methode_situation_resultatAttendu` (ex. `creer_limiteAtteinte_doitRefuserSansAppelerLeLLMNiLesEmbeddings`) ;
+- les mocks sont en mode strict (`MockitoExtension`) : un *stub* inutile fait échouer le test ;
+- quand une action doit être bloquée, on vérifie aussi qu'**aucun effet de bord** n'a eu lieu (`verify(..., never()).save(...)`, `verifyNoInteractions(...)`) ;
+- les champs injectés par `@Value` sont fixés avec `ReflectionTestUtils.setField` ;
+- les fichiers sont écrits dans un dossier temporaire (`@TempDir`), jamais dans `uploads/`.
+
+### Lancer les tests
+```bash
+cd backend
+./mvnw test                                  # tous les tests (mvnw.cmd test sous Windows)
+./mvnw test -Dtest=AuthInterceptorTest       # une seule classe
+./mvnw test -Dtest='!ClickupApplicationTests' # uniquement les tests unitaires
+```
+
+### Contenu des tests
+
+| Classe de test | Classe testée | Ce qui est vérifié | Nb |
+| :--- | :--- | :--- | :---: |
+| `AuthInterceptorTest` | `AuthInterceptor` | 401 sans session ou sans `userId`, aucune session créée pour un visiteur, inscription publique uniquement en `POST /api/utilisateurs`, mode dev (`AUTH_ENABLED=false`). | 8 |
+| `AuthControllerTest` | `AuthController` | Session créée seulement si les identifiants sont corrects, 401 sinon, déconnexion qui invalide la session et fait expirer le cookie `token`. | 3 |
+| `UtilisateurServiceTest` | `UtilisateurService` | Mot de passe haché, rôle forcé à `ELEVE` et id ignoré à l'inscription, e-mail unique, connexion (bon / mauvais mot de passe, e-mail inconnu), profil (pseudo unique → 409, année invalide → 400, normalisation). | 10 |
+| `PasswordEtDonneesSensiblesTest` | `PasswordConfig`, `Utilisateur`, `Idee` | BCrypt, hash salé et sans le mot de passe en clair, `motDePasse` en écriture seule dans le JSON, auteur d'une idée jamais sérialisé. | 6 |
+| `IdeeValideeServiceTest` | `IdeeValideeService` | 403 pour un élève sur toutes les actions d'administration, visibilité selon le rôle (élève : `VALIDEE` uniquement, image d'une idée `EN_ATTENTE` interdite), validation des champs et des dates, transfert depuis l'urne sans doublon, Top 3 mensuel (0 idée, succès, échec de l'e-mail). | 21 |
+| `IdeeServiceTest` | `IdeeService` | Suppression logique par un admin, refus pour un élève, idée introuvable. | 3 |
+| `IdeeServiceCreationTest` | `IdeeService` | Ordre des contrôles à la publication : limite de 5 idées / 7 jours (même avec `forcer`), refus du LLM, public visé transmis au LLM, initialisation des champs, embedding stocké, service d'embedding indisponible, doublons (409) et `forcer=true`, tri et limite à 5 des idées similaires, droits (catégorie, idées supprimées). | 17 |
+| `VoteServiceTest` | `VoteService` | Valeur limitée à +1 / -1, premier vote, annulation (même flèche), changement de sens sans second vote, votes de l'utilisateur. | 7 |
+| `ReactionServiceTest` | `ReactionService` | Liste blanche des emojis, création, retrait, remplacement sans doublon, compteurs par idée. | 8 |
+| `ImageServiceTest` | `ImageService` | Fichier vide ou non-image refusé, modération LLM **avant** toute écriture sur disque (refus ou LLM indisponible → rien n'est écrit), nom de fichier généré (UUID), lecture d'un fichier absent. | 8 |
+| `FloatArrayConverterTest` | `FloatArrayConverter` | Aller-retour `float[]` ↔ texte SQLite sans perte, `null`, notation scientifique. | 3 |
+| `ProfanityClientTest` | `ProfanityClient` | Réponse valide du LLM, erreur 400 traduite en refus (texte et image). | 3 |
+| `RapportPdfServiceTest` | `RapportPdfService` | Liste vide refusée, PDF généré valide (signature `%PDF-`). | 2 |
+| `EmailServiceTest` | `EmailService` | Aucun e-mail sans idée, e-mail avec expéditeur, destinataire, sujet et PDF en pièce jointe. | 2 |
+| `AccesRefuseExceptionTest` | `AccesRefuseException` | Message conservé, exception non vérifiée. | 1 |
+| `ClickupApplicationTests` | Application | Démarrage du contexte Spring. | 1 |
+| **Total** | | | **103** |
+
+### Tests de sécurité
+Une partie des tests vise spécifiquement les risques décrits dans [Sécurité et gestion des droits](#sécurité-et-gestion-des-droits) :
+
+| Risque | Protection | Tests |
+| :--- | :--- | :--- |
+| Accès à l'API sans être connecté | `AuthInterceptor` renvoie 401 | `AuthInterceptorTest` |
+| Connexion avec un mauvais mot de passe | `passwordEncoder.matches()`, aucune session créée | `AuthControllerTest`, `UtilisateurServiceTest` |
+| Session qui survit à la déconnexion | Invalidation + cookie `Max-Age=0` | `AuthControllerTest` |
+| Fuite des mots de passe | Hachage BCrypt salé, champ `WRITE_ONLY` | `PasswordEtDonneesSensiblesTest`, `UtilisateurServiceTest` |
+| Élévation de privilège à l'inscription (`"role": "ADMIN"` ou `"id"` dans le JSON) | Rôle forcé à `ELEVE`, id remis à `null` | `UtilisateurServiceTest` |
+| Élève qui appelle une route d'administration | `verifierAdmin()` → 403 | `IdeeValideeServiceTest`, `IdeeServiceCreationTest`, `IdeeServiceTest` |
+| Élève qui voit des données réservées (idées en attente, idées supprimées des autres) | Filtrage selon le rôle | `IdeeValideeServiceTest`, `IdeeServiceCreationTest` |
+| Spam d'idées | Limite de 5 idées / 7 jours, non contournable par `forcer` | `IdeeServiceCreationTest` |
+| Vote ou réaction multiple | Un seul vote / une seule réaction par utilisateur et par idée | `VoteServiceTest`, `ReactionServiceTest` |
+| Valeurs arbitraires envoyées par le client (vote de +5, emoji inconnu) | Valeurs contrôlées côté serveur | `VoteServiceTest`, `ReactionServiceTest` |
+| Upload d'un fichier non-image ou inapproprié | Contrôle du type, modération avant écriture, nom de fichier généré | `ImageServiceTest` |
+
+### Ce qui n'est pas (encore) testé
+- **Controllers et routes HTTP** : à part `AuthController`, les controllers et les exclusions de `WebConfig` ne sont pas testés. Des tests `MockMvc` (`@WebMvcTest`) permettraient de vérifier les codes HTTP renvoyés par les `@ExceptionHandler` (400, 403, 409).
+- **Requêtes JPQL des repositories** (`filtrer`, `findTopIdeesEligibles`, etc.) : elles demanderaient des tests `@DataJpaTest` sur une base de test.
+- **Validation `@Email` / `@Valid`** à l'inscription : elle n'est déclenchée que par Spring MVC, donc hors des tests unitaires.
+- **Microservices** (LLM en TypeScript, embeddings en Python) : ils sont remplacés par des mocks côté Java et doivent être testés dans leur propre dossier.
+- **Côté sécurité**, le type d'image est vérifié avec le `Content-Type` envoyé par le client, qui peut être falsifié ; vérifier la signature réelle du fichier (octets magiques) serait plus sûr. Les contrôles de rôle ne sont pas non plus identiques partout : `IdeeService` compare `"ADMIN"` en respectant la casse, `IdeeValideeService` l'ignore.
+
