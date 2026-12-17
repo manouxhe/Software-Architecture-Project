@@ -28,7 +28,7 @@ app.post("/analyse", async (req, res) => {
   res.json(resultat);
 });
 
-// Route 2 : Page Feed 
+// Route 2 : Image
 app.post("/analyse-image", upload.single("image"), async (req, res) => {
   if (!req.file?.buffer) {
     res.status(400).json({ est_decente: false, raison: "Aucune image fournie." });

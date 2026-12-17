@@ -18,7 +18,6 @@ async function lancerTests() {
 
   console.log("\n=== 2. TESTS IMAGE ===");
   try {
-    // Remplace par le chemin vers une vraie image sur ton PC
     const cheminImage = path.resolve("LLM/test.jpg");
     const imageBuffer = fs.readFileSync(cheminImage);
 
