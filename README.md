@@ -264,6 +264,25 @@ GROQ_API_KEY=votre_cle_groq_ici
 GEMINI_API_KEY=votre_cle_gemini_ici
 ```
 
+### 4. Configuration SMTP Brevo (Envoi automatique du rapport PDF par e-mail)
+
+1. Rendez-vous sur **[Brevo](https://www.brevo.com/)** et créez un compte gratuit (validez votre adresse e-mail lors de l'inscription).
+2. Dans le menu, ouvrez **Paramètres**, puis **SMTP & API** et restez dans l'onglet **SMTP**.
+3. Relevez la valeur du champ **Identifiant** (à renseigner dans `MAIL_USERNAME`).
+4. Cliquez sur **Générer une nouvelle clé SMTP**, attribuez un nom à votre clé (par exemple : ClickUp-Mail) et copiez immédiatement la clé générée (attention : elle ne sera plus affichée par la suite ; à renseigner dans `MAIL_PASSWORD`).
+5. Allez dans le fichier **.env** créé et ajoutez la configuration mail en respectant cette règle d'écriture (`MAIL_FROM` correspond à votre adresse e-mail vérifiée sur Brevo, et `REPORT_RECIPIENT_EMAIL` à l'adresse qui recevra le rapport) :
+
+```env
+MAIL_HOST=smtp-relay.brevo.com
+MAIL_PORT=587
+MAIL_USERNAME=votre_identifiant_smtp_brevo
+MAIL_PASSWORD=votre_cle_smtp_brevo
+MAIL_SMTP_AUTH=true
+MAIL_STARTTLS=true
+MAIL_FROM=votre_adresse_email_verifiee_brevo
+REPORT_RECIPIENT_EMAIL=adresse_email_destinataire_du_rapport
+```
+
 ### .env final
 
 Le **.env** est censé ressembler à ceci:
@@ -271,6 +290,15 @@ Le **.env** est censé ressembler à ceci:
 ```env
 GROQ_API_KEY=votre_cle_groq_ici
 GEMINI_API_KEY=votre_cle_gemini_ici
+
+MAIL_HOST=smtp-relay.brevo.com
+MAIL_PORT=587
+MAIL_USERNAME=votre_identifiant_smtp_brevo
+MAIL_PASSWORD=votre_cle_smtp_brevo
+MAIL_SMTP_AUTH=true
+MAIL_STARTTLS=true
+MAIL_FROM=votre_adresse_email_verifiee_brevo
+REPORT_RECIPIENT_EMAIL=adresse_email_destinataire_du_rapport
 ```
 
 ## Lancer le site web
