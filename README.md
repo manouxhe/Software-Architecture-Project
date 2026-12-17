@@ -21,11 +21,14 @@ L'application s'articule autour de **deux espaces distincts** selon le profil de
 - **Consultation et recherche :** Affichage dynamique de l'ensemble des idées publiées, accompagné d'une barre de recherche pour filtrer et retrouver facilement les propositions.
 - **Interactions et engagement communautaire :** Système de vote (_upvote_ / _downvote_) et de réactions permettant d'évaluer la pertinence des idées.
 - **Espace profil personnalisé :** Suivi individuel regroupant les idées publiées par l'étudiant ainsi que l'historique des propositions soutenues (_upvotées_).
+- **Consultation des idées validées :** Accès aux propositions officiellement retenues par l'administration, accompagnées de leurs informations pratiques (dates, lieu et image).
 
 ### Espace Modération (Accès privilégié)
 
 - **Interface dédiée :** Vue spécifique réservée aux modérateurs avec des contrôles d'administration adaptés.
 - **Suppression et régulation :** Droit de supprimer une idée publiée (avec sélection d'un motif de modération) afin de garantir la pertinence et le respect des règles de la plateforme.
+- **Gestion des idées validées :** Validation des idées en attente issues du Top 3, ainsi que création, modification (dates, lieu, image) ou suppression des propositions retenues.
+- **Transfert et aperçu du rapport :** Déclenchement manuel du transfert du Top 3 mensuel et prévisualisation du rapport PDF généré.
 
 ### Autre fonctionnalité
 
