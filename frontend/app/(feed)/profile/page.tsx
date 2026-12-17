@@ -7,7 +7,7 @@ import PostContainer from '@/components/PostContainer';
 import ModerationNotice from '@/components/ModerationNotice';
 import { useCurrentUser } from '@/lib/useCurrentUser'; 
 
-type Tab = 'published' | 'upvoted' | 'notifications' | 'deleted';
+type Tab = 'published' | 'upvoted' | 'deleted';
 
 type ProfileIdea = {
   id: number;
@@ -43,16 +43,6 @@ const UPVOTED_POSTS = [
   },
 ];
 
-const NOTICES = [
-  {
-    reference: '#PUB-8812',
-    postTitle: 'Soirée intégration inter-filières',
-    reason: 'Doublon',
-    message:
-      "Notification de modération (#PUB-8812) : Votre publication 'Soirée intégration inter-filières' a été retirée par un modérateur pour le motif : 'Doublon'. Une proposition similaire avec plus de 80 votes existe déjà dans la catégorie Vie Étudiante. Un email explicatif détaillé a été transmis à votre adresse @ecam.be.",
-  },
-];
-
 const TABS: { id: Tab; label: string; shortLabel: string; count: number; icon: string }[] = [
   {
     id: 'published',
@@ -67,13 +57,6 @@ const TABS: { id: Tab; label: string; shortLabel: string; count: number; icon: s
     shortLabel: 'Votées',
     count: 18,
     icon: 'M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5',
-  },
-  {
-    id: 'notifications',
-    label: 'Notifications & Modération',
-    shortLabel: 'Notifications',
-    count: NOTICES.length,
-    icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
   },
   {
     id: 'deleted',
@@ -148,8 +131,6 @@ export default function ProfilePage() {
       cancelled = true;
     };
   }, [loading, currentUserId]);
-
-  const notices = NOTICES.map((n) => <ModerationNotice key={n.reference} {...n} />);
 
   if (loading) {
     return <main className="min-h-screen bg-white p-8 text-center text-slate-600">Chargement du profil…</main>;
@@ -242,21 +223,17 @@ export default function ProfilePage() {
                         {tab.id === 'deleted' && isAdmin ? 'Idées supprimées' : tab.label}
                       </span>
                       <span className="sm:hidden">{tab.shortLabel}</span>
-                      {tab.id === 'notifications' ? (
-                        <span className="w-2 h-2 rounded-full bg-red-500" aria-label={`${tab.count} nouvelle(s)`} />
-                      ) : (
-                        <span
-                          className={`min-w-5 px-1.5 py-0.5 rounded-full text-[11px] font-bold text-center ${
-                            isActive ? 'bg-ecam-blue text-white' : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {tab.id === 'published'
-                            ? myIdeas.length
-                            : tab.id === 'deleted'
-                              ? deletedIdeas.length
-                              : tab.count}
-                        </span>
-                      )}
+                      <span
+                        className={`min-w-5 px-1.5 py-0.5 rounded-full text-[11px] font-bold text-center ${
+                          isActive ? 'bg-ecam-blue text-white' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {tab.id === 'published'
+                          ? myIdeas.length
+                          : tab.id === 'deleted'
+                            ? deletedIdeas.length
+                            : tab.count}
+                      </span>
                     </button>
                   );
                 })}
@@ -306,8 +283,6 @@ export default function ProfilePage() {
               {activeTab === 'upvoted' &&
                 UPVOTED_POSTS.map(({ id, ...post }) => <PostContainer key={id} {...post} isAdmin={false} />)}
 
-              {activeTab === 'notifications' && notices}
-
               {activeTab === 'deleted' && (
                 <>
                   {deletedLoading && <p className="p-6 text-sm text-slate-500">Chargement…</p>}
@@ -331,6 +306,7 @@ export default function ProfilePage() {
                         initialVotes={idea.scoreUp - idea.scoreDown}
                         initialReactions={{}}
                         status="deleted"
+                        
                         imageUrl={idea.imageUrl ?? undefined}
                       />
                       <ModerationNotice
