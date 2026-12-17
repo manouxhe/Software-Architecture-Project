@@ -39,6 +39,7 @@ L'application s'articule autour de **deux espaces distincts** selon le profil de
 * [Installation locale](#installation-locale)
 * [Obtention des clés API](#obtention-des-clés-api)
 * [Lancer le site web](#lancer-le-site-web)
+* [Comptes de test](#comptes-de-test)
 * [Organisation du dépôt](#organisation-du-dépôt)
 * [Recommandations d'amélioration](#recommandations-damélioration)
 * [Notre équipe](#notre-équipe)
@@ -193,6 +194,21 @@ Pour arrêter l'application, exécutez la commande suivante dans un terminal à 
   ```bash
    docker compose down
   ```
+
+## Comptes de test
+
+Créés automatiquement au premier démarrage si la table des utilisateurs est vide (`DatabaseSeeder.java`).
+
+| E-mail | Mot de passe | Rôle | Pseudo |
+| :--- | :--- | :--- | :--- |
+| `27000@ecam.be` | `admin123` | **ADMIN** | ADMIN_CLICKUP |
+| `23346@ecam.be` | `manar123` | ELEVE | MAN |
+| `25458@ecam.be` | `charlotte123` | ELEVE | CHA |
+| `23268@ecam.be` | `kenza123` | ELEVE | KZ |
+| `22336@ecam.be` | `nomena123` | ELEVE | NM |
+| `23218@ecam.be` | `ayoub123` | ELEVE | AY |
+
+> **Important :** ces comptes sont destinés à la démonstration. Ils doivent être supprimés avant toute mise en production.
 
 
 ## Organisation du dépôt
