@@ -213,23 +213,12 @@ Créés automatiquement au premier démarrage si la table des utilisateurs est v
 
 ## Sécurité et gestion des droits
 
-### Authentification
-- **Session côté serveur :** à la connexion (`POST /api/auth/login`), le backend vérifie l'e-mail et le mot de passe puis enregistre l'identifiant de l'utilisateur dans une session HTTP Spring. Le navigateur reçoit uniquement un cookie de session nommé `token`.
-- **Cookie protégé :** le cookie est `HttpOnly` (inaccessible au JavaScript, ce qui limite le vol de session par XSS) et `SameSite=Lax` (limite les requêtes cross-site).
-- **Déconnexion :** `POST /api/auth/logout` invalide la session côté serveur et fait expirer le cookie dans le navigateur.
-- **Mots de passe :** ils sont hachés avec **BCrypt** avant d'être stockés et ne sont jamais renvoyés par l'API (champ en écriture seule dans le modèle `Utilisateur`).
+- **Authentification par session :** à la connexion, le backend vérifie les identifiants et ouvre une session. Le navigateur reçoit un cookie `token` en `HttpOnly` (illisible par le JavaScript) et `SameSite=Lax`.
+- **Mots de passe :** ils sont hachés avec **BCrypt** et ne sont jamais renvoyés par l'API.
+- **Accès protégé :** sans session valide, les pages redirigent vers `/login` et l'API répond `401`.
+- **Droits vérifiés côté serveur :** le frontend masque les actions de modération aux étudiants, mais c'est le backend qui contrôle le rôle à chaque requête (réponse `403` si le rôle est insuffisant).
 
-### Protection des routes
-| Couche | Mécanisme | Comportement |
-| :--- | :--- | :--- |
-| Frontend | `proxy.ts` (Next.js) | Sans cookie `token`, toute page redirige vers `/login`. Un utilisateur déjà connecté qui ouvre `/login` est renvoyé vers l'accueil. |
-| Backend | `AuthInterceptor` | Toutes les routes `/api/**` exigent une session valide, sinon réponse `401`. Seules la connexion, la déconnexion et l'inscription restent publiques. |
-| Services | `verifierAdmin()` | Chaque action d'administration vérifie le rôle en base, sinon réponse `403`. |
-
-Le frontend ne fait qu'adapter l'affichage selon le rôle : la décision finale est toujours prise par le backend, un étudiant qui appellerait directement une route d'administration est donc refusé.
-
-### Rôles et droits
-Deux rôles existent : **ELEVE** (attribué automatiquement à l'inscription, impossible de le choisir soi-même) et **ADMIN**.
+Deux rôles existent : **ELEVE**, attribué automatiquement à l'inscription, et **ADMIN**.
 
 | Action | ELEVE | ADMIN |
 | :--- | :---: | :---: |
@@ -237,16 +226,12 @@ Deux rôles existent : **ELEVE** (attribué automatiquement à l'inscription, im
 | Publier une idée, voter et réagir | Oui | Oui |
 | Modifier son pseudo et son année d'études | Oui | Oui |
 | Consulter les idées supprimées | Les siennes | Toutes |
-| Supprimer une idée (avec motif) | Non | Oui |
-| Modifier la catégorie d'une idée | Non | Oui |
-| Voir les idées validées | Statut VALIDEE uniquement | Tous les statuts (EN_ATTENTE et VALIDEE) |
-| Créer, valider, modifier ou supprimer une idée validée | Non | Oui |
+| Supprimer une idée (avec motif) ou modifier sa catégorie | Non | Oui |
+| Voir les idées validées | Statut VALIDEE uniquement | Tous les statuts |
+| Gérer les idées validées (créer, valider, modifier, supprimer) | Non | Oui |
 | Transférer le Top 3 et prévisualiser le rapport PDF | Non | Oui |
 
-### Autres mesures
-- **Clés et secrets :** les clés API (Groq, Gemini) et les identifiants SMTP sont lus depuis le fichier `.env`, qui ne doit pas être versionné.
-- **Suppression logique :** une idée supprimée par un modérateur n'est pas effacée de la base mais passe au statut `SUPPRIMEE`, ce qui garde une trace de la modération.
-- **Mode développement :** la variable `AUTH_ENABLED=false` désactive l'authentification (l'utilisateur d'id 1 est alors simulé). Elle ne doit jamais être utilisée en production.
+Le détail technique est décrit dans la [documentation backend](./backend/README.md#sécurité-et-gestion-des-droits).
 
 ## Organisation du dépôt
 ```text

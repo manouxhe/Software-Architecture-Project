@@ -212,7 +212,66 @@ sont considérées comme similaires. Le seuil se configure dans
 
 
 ## Sécurité et gestion des droits
-parler de l'authentification  
-A modifier...
+
+Le backend n'utilise pas Spring Security complet : seule la librairie `spring-security-crypto` est importée pour le hachage. L'authentification repose sur la session HTTP de Spring et un intercepteur.
+
+### Déroulement de la connexion
+1. `POST /api/auth/login` : `AuthController` appelle `UtilisateurService.connecter()`, qui cherche l'utilisateur par e-mail et compare le mot de passe avec `passwordEncoder.matches()`.
+2. Si les identifiants sont corrects, l'id de l'utilisateur est enregistré en session (`userId`) et le cookie `token` est envoyé au navigateur. Sinon, réponse `401`.
+3. `GET /api/auth/me` renvoie l'utilisateur connecté (utilisé par le frontend pour connaître le rôle).
+4. `POST /api/auth/logout` invalide la session et fait expirer le cookie.
+
+### Classes concernées
+| Classe | Rôle |
+| :--- | :--- |
+| `PasswordConfig` | Déclare le `BCryptPasswordEncoder` utilisé à l'inscription et à la connexion. |
+| `Utilisateur` | Le champ `motDePasse` est en écriture seule (`@JsonProperty(access = WRITE_ONLY)`), il n'apparaît jamais dans les réponses JSON. |
+| `UtilisateurService` | Hache le mot de passe et force le rôle `ELEVE` à l'inscription. |
+| `AuthInterceptor` | Refuse avec `401` toute requête sans `userId` en session. |
+| `WebConfig` | Applique l'intercepteur à `/api/**`, sauf `/api/auth/login` et `/api/auth/logout`. L'inscription (`POST /api/utilisateurs`) est laissée publique dans l'intercepteur. |
+| Controllers | Récupèrent l'utilisateur connecté avec `@SessionAttribute("userId")`. |
+| `IdeeService`, `IdeeValideeService` | Vérifient le rôle avec `verifierAdmin()` avant chaque action d'administration. |
+| `AccesRefuseException` | Convertie en réponse `403` par le `@ExceptionHandler` de `IdeeController`. |
+
+### Droits par route
+| Route | Accès |
+| :--- | :--- |
+| `POST /api/auth/login`, `POST /api/auth/logout` | Public |
+| `POST /api/utilisateurs` (inscription) | Public |
+| `GET /api/auth/me`, `PUT /api/auth/me` | Connecté |
+| `GET /api/idees`, `GET /api/idees/mes-idees`, `POST /api/idees` | Connecté |
+| `POST /api/idees/{id}/votes`, `POST /api/idees/{id}/reactions` | Connecté |
+| `GET /api/idees/deleted` | Connecté (ELEVE : ses idées, ADMIN : toutes) |
+| `DELETE /api/idees/{id}`, `PATCH /api/idees/{id}/categorie` | ADMIN |
+| `GET /api/idees-validees` | Connecté (ELEVE : VALIDEE uniquement, ADMIN : tous les statuts) |
+| `GET /api/idees-validees/{id}/image` | Connecté (ADMIN si l'idée est EN_ATTENTE) |
+| `POST`, `PUT`, `DELETE /api/idees-validees/...`, `PATCH .../{id}/valider`, `POST .../{id}/image` | ADMIN |
+| `POST /api/idees-validees/transferer-top`, `GET /api/idees-validees/rapport-apercu` | ADMIN |
+
+### Codes de retour
+| Code | Signification |
+| :--- | :--- |
+| `401` | Pas de session valide (non connecté ou identifiants incorrects). |
+| `403` | Utilisateur connecté mais rôle insuffisant. |
+
+### Configuration (`application.properties`)
+```properties
+server.servlet.session.cookie.name=token
+server.servlet.session.cookie.http-only=true
+server.servlet.session.cookie.same-site=lax
+
+# false = authentification désactivée, l'utilisateur dev-user-id est simulé
+app.auth.enabled=${AUTH_ENABLED:true}
+app.auth.dev-user-id=1
+```
+`AUTH_ENABLED=false` sert uniquement au développement et ne doit jamais être utilisé en production.
+
+### Limites et améliorations
+- **Spring Security :** l'utiliser à la place de l'intercepteur maison apporterait la protection CSRF, la gestion des rôles par annotations (`@PreAuthorize`) et un filtrage plus robuste.
+- **Rôle en `String` :** un `enum` éviterait les erreurs de saisie (`"ADMIN"` comparé en dur à plusieurs endroits).
+- **Tentatives de connexion :** aucune limite n'existe, une protection contre le brute force serait utile.
+- **Sessions en mémoire :** elles sont perdues au redémarrage du conteneur. Un stockage partagé (Spring Session) serait nécessaire pour plusieurs instances.
+- **Cookie `Secure` :** à activer dès que l'application est servie en HTTPS.
+
 ## Tests unitaires et stratégie de validation
 A modifier...
