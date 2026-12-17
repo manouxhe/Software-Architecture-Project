@@ -138,15 +138,37 @@ Chaque étudiant peut publier au maximum **5 idées sur les 7 derniers jours**
 
 A modifier...
 
+
 ## Intégration LLM
 
 Avant d'enregistrer une nouvelle idée en base de données, le backend soumet son contenu à un contrôle de modération assuré par un LLM (**Groq** en priorité, puis **Gemini**). **Gemini** agit comme modèle de secours (*fallback*) lorsqu'un dépassement du quota de requêtes autorisées survient sur Groq.
 
 ### Fonctionnement
-- **Modération textuelle :** Analyse du titre et de la description afin de détecter tout contenu inapproprié ou hors sujet.
-- **Modération visuelle :** Inspection de l'image jointe à la publication afin de s'assurer qu'elle est respectueuse.
+- **Modération textuelle :** Analyse du titre afin de détecter tout contenu inapproprié ou hors sujet. Le texte est encapsulé dans des balises `<texte>...</texte>` puis soumis au LLM selon un prompt système dédié. Les filières, années et cours extraits par le modèle sont ensuite comparés au référentiel officiel défini dans `cours.ts` (sauf si l'étudiant propose d'ajouter un nouveau cours).
+- **Modération visuelle :** Inspection de l'image jointe à la publication afin de vérifier qu'elle respecte la charte de l'ECAM. L'image est d'abord redimensionnée temporairement avec **Sharp** afin de réduire sa taille et sa consommation en tokens, puis analysée par le LLM via une double barrière combinant ses filtres de sécurité natifs (activés selon nos paramètres) et un prompt dédié.
 - **Décision et retour :** Le service renvoie un verdict structuré indiquant si la publication est autorisée ou rejetée, accompagné du motif. En cas de refus, `IdeeService` bloque l'enregistrement.
 
+### Structure des réponses attendues (TypeScript)
+
+Les deux fonctions de modération imposent une sortie JSON typée. L'utilisation de `boolean | null` permet de distinguer un refus de modération (`false`) d'une indisponibilité.
+
+```ts
+// Forme de réponse attendue pour l'analyse textuelle
+export type ResultatAnalyse = {
+  est_une_idee: boolean | null;
+  cours?: string | null;
+  filiere?: string | null;
+  annee?: string | null;
+  propose_nouveau_cours?: boolean;
+  raison: string;
+};
+
+// Forme de réponse attendue pour l'analyse d'image
+export type ResultatImage = {
+  est_decente: boolean | null;
+  raison: string;
+};
+```
 ## Algorithme de similarité
 
 ### Objectif
