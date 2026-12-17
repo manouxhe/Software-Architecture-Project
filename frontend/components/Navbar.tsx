@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
@@ -94,25 +95,14 @@ export default function Navbar({
               href="/"
               className="flex items-center gap-2 sm:gap-2.5 text-ecam-blue hover:opacity-90 transition-opacity shrink-0 min-w-0"
             >
-              <div className="w-8 h-8 rounded-lg border-2 border-ecam-blue flex items-center justify-center shrink-0">
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
-                  />
-                </svg>
-              </div>
-              <span className="text-lg sm:text-xl font-extrabold tracking-tight truncate max-[359px]:hidden">
-                ClickUp <span className="hidden min-[420px]:inline">ECAM</span>
-              </span>
+              <Image
+                src="/logo.png"
+                alt="ClickUp ECAM"
+                width={1089}
+                height={233}
+                className="h-8 sm:h-10 w-auto object-contain shrink-0"
+                priority
+              />
             </Link>
 
             {/* Navigation principale */}

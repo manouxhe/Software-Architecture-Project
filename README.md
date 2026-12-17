@@ -1,4 +1,6 @@
-Logo à inserer ici
+<p align="center">
+  <img src="frontend/public/logo.png" alt="ClickUp ECAM" width="420">
+</p>
 
 ## ClickUp
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
