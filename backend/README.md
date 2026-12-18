@@ -321,6 +321,36 @@ Le backend n'utilise pas Spring Security complet : seule la librairie `spring-se
 3. `GET /api/auth/me` renvoie l'utilisateur connecté (utilisé par le frontend pour connaître le rôle).
 4. `POST /api/auth/logout` invalide la session et fait expirer le cookie.
 
+#### Diagramme de séquence de la connexion
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Navigateur<br/>(LoginForm)
+    participant N as Next.js<br/>(rewrite)
+    participant C as AuthController
+    participant S as UtilisateurService<br/>+ Repository
+
+    B->>N: POST /api/auth/login<br/>{email, motDePasse}
+    N->>C: proxy vers :8080
+    C->>S: connecter(email, mdp)
+    S->>S: findByEmail(email)
+    S->>S: passwordEncoder.matches(mdp, hash)
+    S-->>C: Optional#lt;Utilisateur#gt;
+    alt Identifiants corrects
+        C->>C: getSession(true).setAttribute("userId", id)
+        C-->>N: 200 + JSON utilisateur<br/>Set-Cookie: token=idSession (HttpOnly)
+        N-->>B: réponse + cookie
+        B->>B: router.push('/')
+    else Identifiants incorrects
+        C-->>N: 401 (aucune session créée)
+        N-->>B: 401
+        B->>B: affiche « Email ou mot de passe incorrect »
+    end
+```
+
+Ensuite, le navigateur renvoie automatiquement le cookie `token` à chaque requête : `AuthInterceptor` retrouve la session et vérifie qu'elle contient un `userId`, sinon il répond `401`.
+
 ### Classes concernées
 
 | Classe                              | Rôle                                                                                                                                                                  |
