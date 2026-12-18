@@ -201,8 +201,6 @@ erDiagram
 - **Purge définitive en cascade :** après le délai configuré (30 jours par défaut), la purge automatique supprime définitivement l'idée ainsi que tous ses **votes**, **réactions**, **entrées `image`** et fichiers associés sur disque.
 - **Préservation d'`IdeeValidee` :** si l'idée avait été validée, son entrée dans `idee_validee` (et son image) est conservée intacte, son champ `idee_id` passant simplement à `NULL`.
 
-4. Comment les images sont stockés
-
 ## Publication d'une idée - règles métiers
 
 Avant d'être enregistrée, chaque idée passe par une série de vérifications dans
@@ -250,7 +248,7 @@ npm install profanity-checker-fr
 **Importation des modules :**
 
 ```typescript
-import { ProfanityConfig, ProfanityChecker } from 'profanity-checker-fr';
+import { ProfanityConfig, ProfanityChecker } from "profanity-checker-fr";
 ```
 
 **Détection des mots interdits :**
@@ -275,17 +273,17 @@ const censored = ProfanityChecker.censoredSentence(sentence);
 
 **Configuration personnalisée :**
 
-Le module permet également d'adapter la liste des mots interdits et de définir une liste blanche (*whitelist*) afin d'éviter de bloquer certains termes légitimes.
+Le module permet également d'adapter la liste des mots interdits et de définir une liste blanche (_whitelist_) afin d'éviter de bloquer certains termes légitimes.
 
 ```typescript
 // Personnalisation du caractère de censure
-ProfanityConfig.changeCensoredWords('$');
+ProfanityConfig.changeCensoredWords("$");
 
 // Ajout de mots à la liste des termes interdits
-ProfanityConfig.addBadWords(['test', 'example']);
+ProfanityConfig.addBadWords(["test", "example"]);
 
 // Ajout de mots à la liste blanche
-ProfanityConfig.addWhiteList(['example']);
+ProfanityConfig.addWhiteList(["example"]);
 ```
 
 ### 2. Détection des caractères spéciaux et du spam
@@ -302,7 +300,6 @@ Le fonctionnement complet du module, ses différentes méthodes et ses possibili
 - **Package npm :** [profanity-checker-fr](https://www.npmjs.com/package/profanity-checker-fr)
 
 Le module est distribué sous licence MIT.
-
 
 ## Intégration LLM
 
