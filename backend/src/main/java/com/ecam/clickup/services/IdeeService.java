@@ -23,6 +23,8 @@ import com.ecam.clickup.repositories.IdeeRepository;
 import com.ecam.clickup.repositories.ImageRepository;
 import com.ecam.clickup.repositories.ReactionRepository;
 import com.ecam.clickup.repositories.VoteRepository;
+import com.ecam.clickup.exceptions.LimiteAtteinteException;
+
 
 @Service
 public class IdeeService {
@@ -103,10 +105,12 @@ public class IdeeService {
     private void verifierLimiteIdee(Long userId) {
         if (ideeRepository.countByAuteurIdAndDateCreationAfter(userId,
                 LocalDateTime.now().minusDays(7)) >= maxParSemaine) {
-            throw new RuntimeException(
+            throw new LimiteAtteinteException(
                     "Vous avez atteint la limite de " + maxParSemaine + " idées sur les 7 derniers jours.");
         }
     }
+
+
 
     private void verifierDoublons(Idee idee) {
         List<IdeeSimilaire> similaires = trouverIdeeSimilaire(idee.getTitre());

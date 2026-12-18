@@ -13,6 +13,7 @@ import com.ecam.clickup.dto.IdeeSimilaire;
 import com.ecam.clickup.dto.SuppressionRequest;
 import com.ecam.clickup.exceptions.AccesRefuseException;
 import com.ecam.clickup.exceptions.IdeesSimilairesException;
+import com.ecam.clickup.exceptions.LimiteAtteinteException;
 import com.ecam.clickup.models.Idee;
 import com.ecam.clickup.repositories.ImageRepository;
 import com.ecam.clickup.services.IdeeService;
@@ -125,5 +126,10 @@ public class IdeeController {
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<String> gererErreurMetier(RuntimeException ex) {
         return ResponseEntity.badRequest().body(ex.getMessage());
+    }
+
+    @ExceptionHandler(LimiteAtteinteException.class)
+    public ResponseEntity<String> gererLimite(LimiteAtteinteException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(e.getMessage());
     }
 }

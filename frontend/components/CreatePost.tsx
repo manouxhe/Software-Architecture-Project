@@ -114,6 +114,12 @@ export default function CreatePost({
         return;
       }
 
+      if (res.status === 429) {
+        setSimilaires([]);
+        setErreur(await res.text());
+        return;
+      }
+
       if (!res.ok) {
         setSimilaires([]); // Un refus du texte/modération efface tout cadre jaune
         setErreur("Votre idée a été refusée par la modération.");
