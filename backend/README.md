@@ -233,7 +233,76 @@ Chaque étudiant peut publier au maximum **5 idées sur les 7 derniers jours**
 
 ## Algorithme de profanity
 
-A modifier...
+Pour assurer la modération des idées publiées sur la plateforme, nous avons intégré un algorithme permettant de détecter les propos offensants, notamment les jurons et les insultes en français, ainsi que les caractères spéciaux pouvant être associés à des tentatives de spam.
+
+### 1. Algorithme de détection des jurons
+
+Pour cette fonctionnalité, nous avons utilisé le projet open source [French Profanity Filter](https://www.npmjs.com/package/profanity-checker-fr), disponible sous licence MIT sur GitHub.
+
+Il s'agit d'un module Node.js léger, conçu pour identifier et filtrer les mots offensants dans des phrases en français. Son intégration permet notamment de modérer les contenus générés par les utilisateurs.
+
+**Installation :**
+
+```bash
+npm install profanity-checker-fr
+```
+
+**Importation des modules :**
+
+```typescript
+import { ProfanityConfig, ProfanityChecker } from 'profanity-checker-fr';
+```
+
+**Détection des mots interdits :**
+
+La méthode `hasBadWords()` permet de vérifier si une phrase contient au moins un mot appartenant à la liste des termes interdits. Elle retourne une valeur booléenne (`true` ou `false`).
+
+```typescript
+const sentence = "Ceci est un exemple de phrase contenant un juron.";
+
+const containsBadWords = ProfanityChecker.hasBadWords(sentence);
+```
+
+**Censure des mots interdits :**
+
+La méthode `censoredSentence()` permet de remplacer les mots détectés par des caractères de substitution, afin de masquer les termes offensants.
+
+```typescript
+const sentence = "This is a bad example test con";
+
+const censored = ProfanityChecker.censoredSentence(sentence);
+```
+
+**Configuration personnalisée :**
+
+Le module permet également d'adapter la liste des mots interdits et de définir une liste blanche (*whitelist*) afin d'éviter de bloquer certains termes légitimes.
+
+```typescript
+// Personnalisation du caractère de censure
+ProfanityConfig.changeCensoredWords('$');
+
+// Ajout de mots à la liste des termes interdits
+ProfanityConfig.addBadWords(['test', 'example']);
+
+// Ajout de mots à la liste blanche
+ProfanityConfig.addWhiteList(['example']);
+```
+
+### 2. Détection des caractères spéciaux et du spam
+
+En complément de la détection des jurons, nous avons également intégré une vérification des caractères spéciaux afin d'identifier les contenus potentiellement assimilables à du spam.
+
+Cette vérification vise notamment à repérer les utilisations anormales ou excessives de caractères spéciaux dans les idées soumises par les utilisateurs.
+
+### 3. Documentation et référence
+
+Le fonctionnement complet du module, ses différentes méthodes et ses possibilités de configuration sont disponibles dans sa documentation officielle :
+
+- **Projet GitHub :** [French Profanity Filter](https://github.com/)
+- **Package npm :** [profanity-checker-fr](https://www.npmjs.com/package/profanity-checker-fr)
+
+Le module est distribué sous licence MIT.
+
 
 ## Intégration LLM
 
