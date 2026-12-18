@@ -2,15 +2,12 @@ package com.ecam.clickup.controllers;
 
 import java.util.List;
 
+import com.ecam.clickup.dto.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClientResponseException;
 
-import com.ecam.clickup.dto.CategorieRequest;
-import com.ecam.clickup.dto.IdeeProfilResponse;
-import com.ecam.clickup.dto.IdeeSimilaire;
-import com.ecam.clickup.dto.SuppressionRequest;
 import com.ecam.clickup.exceptions.AccesRefuseException;
 import com.ecam.clickup.exceptions.IdeesSimilairesException;
 import com.ecam.clickup.exceptions.LimiteAtteinteException;
@@ -132,4 +129,14 @@ public class IdeeController {
     public ResponseEntity<String> gererLimite(LimiteAtteinteException e) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(e.getMessage());
     }
+
+    @PatchMapping("/{id}/annee")
+    public Idee modifierAnnee(
+            @PathVariable Long id,
+            @RequestBody AnneeRequest req,
+            @SessionAttribute("userId") Long userId) {
+
+        return ideeService.modifierAnnee(id, req.annee(), userId);
+    }
+
 }

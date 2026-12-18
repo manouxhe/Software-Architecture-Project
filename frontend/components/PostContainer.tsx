@@ -2,7 +2,11 @@
 
 
 import { useState } from "react";
-import { CATEGORIES } from "@/lib/constantes";
+
+import { CATEGORIES, ANNEES, TOUS_LES_ELEVES } from "@/lib/constantes";
+
+const OPTIONS_ANNEE: string[] = [...ANNEES, TOUS_LES_ELEVES];
+
 
 type ReactionKey = "like" | "love" | "light" | "party";
 
@@ -104,6 +108,10 @@ export default function PostContainer({
   const [editionCategorie, setEditionCategorie] = useState(false);
   const [erreurCategorie, setErreurCategorie] = useState<string | null>(null);
 
+  const [annee, setAnnee] = useState(academicyear);
+  const [editionAnnee, setEditionAnnee] = useState(false);
+  const [erreurAnnee, setErreurAnnee] = useState<string | null>(null);
+
   const changerCategorie = async (nouvelle: string) => {
     if (ideeId === undefined) return;
     setErreurCategorie(null);
@@ -120,6 +128,28 @@ export default function PostContainer({
 
     setCategorie(nouvelle);
     setEditionCategorie(false);
+  };
+
+  const optionsAnnee = OPTIONS_ANNEE.includes(annee)
+      ? OPTIONS_ANNEE
+      : [annee, ...OPTIONS_ANNEE];
+
+  const changerAnnee = async (nouvelle: string) => {
+    if (ideeId === undefined) return;
+    setErreurAnnee(null);
+
+    const res = await fetch(`/api/idees/${ideeId}/annee`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ annee: nouvelle }),
+    });
+    if (!res.ok) {
+      setErreurAnnee(await res.text());
+      return;
+    }
+
+    setAnnee(nouvelle);
+    setEditionAnnee(false);
   };
   const vote = async (direction: "up" | "down") => {
     if (votePending) return;
@@ -300,9 +330,24 @@ export default function PostContainer({
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Métadonnées */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs mb-2.5">
-            <span className="bg-[#EEF2FF] text-ecam-blue border border-blue-200 font-bold px-2 py-0.5 rounded-md">
-              {academicyear}
-            </span>
+            {editionAnnee ? (
+                <select
+                    value={annee}
+                    onChange={(e) => changerAnnee(e.target.value)}
+                    className="bg-white text-ecam-blue border border-blue-200 font-bold px-2 py-0.5 rounded-md"
+                >
+                  {optionsAnnee.map((a) => (
+                      <option key={a} value={a}>{a}</option>
+                  ))}
+                </select>
+            ) : (
+                <span className="bg-[#EEF2FF] text-ecam-blue border border-blue-200 font-bold px-2 py-0.5 rounded-md">
+    {annee}
+  </span>
+            )}
+            {erreurAnnee && (
+                <span className="text-red-600 font-semibold">{erreurAnnee}</span>
+            )}
             {editionCategorie ? (
                 <select
                     value={categorie}
@@ -419,28 +464,41 @@ export default function PostContainer({
                 )}
 
                 {isAdmin && !isOwner && (
+                  <>
+
                   <button
-                    type="button"
-                    onClick={() => setEditionCategorie((e) => !e)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-ecam-gray rounded-lg transition-colors cursor-pointer"
-                  >
-                    <svg
-                      className="w-3.5 h-3.5 text-slate-500"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
+                  type="button"
+                  onClick={() => setEditionAnnee((e) => !e)}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-ecam-gray rounded-lg transition-colors cursor-pointer"
+              >
+                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                Modifier l&apos;année
+              </button>
+                    <button
+                        type="button"
+                        onClick={() => setEditionCategorie((e) => !e)}
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-ecam-gray rounded-lg transition-colors cursor-pointer"
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                      />
-                    </svg>
-                    Modifier catégories
-                  </button>
-                )}
+                      <svg
+                          className="w-3.5 h-3.5 text-slate-500"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                      >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                        />
+                      </svg>
+                      Modifier catégories
+                    </button>
+              </>
+              )}
 
                 <button
                   type="button"

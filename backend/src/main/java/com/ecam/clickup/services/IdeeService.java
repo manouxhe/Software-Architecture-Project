@@ -265,6 +265,17 @@ public class IdeeService {
         return ideeRepository.save(idee);
     }
 
+    public Idee modifierAnnee(Long id, String annee, Long userId) {
+        verifierAdmin(userId);
+        if (annee == null || annee.isBlank()) {
+            throw new RuntimeException("L'année est obligatoire.");
+        }
+        Idee idee = ideeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Idée introuvable."));
+        idee.setAnneeConcernee(annee.trim());
+        return ideeRepository.save(idee);
+    }
+
     // ADMIN -> every deleted idea | ELEVE -> only their own
     public List<Idee> findDeleted(Long userId) {
         Utilisateur user = utilisateurService.getById(userId);
