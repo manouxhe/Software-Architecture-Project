@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Profile from '@/components/Profile';
 import PostContainer from '@/components/PostContainer';
+import ModerationNotice from '@/components/ModerationNotice';
 import { useCurrentUser } from '@/lib/useCurrentUser'; 
 
-type Tab = 'published' | 'upvoted';
+type Tab = 'published' | 'upvoted' | 'deleted';
 
 type ProfileIdea = {
   id: number;
@@ -82,6 +83,12 @@ const VISIBLE_TABS: { id: Tab; label: string; shortLabel: string; icon: string }
     shortLabel: 'Votées',
     icon: 'M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5',
   },
+  {
+    id: 'deleted',
+    label: 'Mes idées supprimées',
+    shortLabel: 'Supprimées',
+    icon: 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+  },
 ];
 
 export default function ProfilePage() {
@@ -91,12 +98,14 @@ export default function ProfilePage() {
   const [ideasLoading, setIdeasLoading] = useState(true);
   const [ideasError, setIdeasError] = useState<string | null>(null);
   const [ideasReloadKey, setIdeasReloadKey] = useState(0);
-  const { user, loading, error, retry, updateCurrentUser } = useCurrentUser();
+  const { user, loading, error, retry, updateCurrentUser, isAdmin } = useCurrentUser();
   const currentUserId = user?.id;
   const [votedIdeas, setVotedIdeas] = useState<ProfileIdea[]>([]);
   const [votedLoading, setVotedLoading] = useState(true);
   const [votedError, setVotedError] = useState<string | null>(null);
   const [votedReloadKey, setVotedReloadKey] = useState(0);
+  const [deletedIdeas, setDeletedIdeas] = useState<ProfileIdea[]>([]);
+  const [deletedLoading, setDeletedLoading] = useState(true);
 
   // 1) "Mes idées publiées" tab
   useEffect(() => {
@@ -152,6 +161,31 @@ export default function ProfilePage() {
       cancelled = true;
     };
   }, [loading, currentUserId, votedReloadKey]);
+
+  // 3) "Idées supprimées" tab (admin : toutes les idées supprimées / étudiant : les siennes)
+  useEffect(() => {
+    if (loading || currentUserId === undefined) return;
+    let cancelled = false;
+
+    async function loadDeletedIdeas() {
+      setDeletedLoading(true);
+      try {
+        const response = await fetch('/api/idees/deleted');
+        if (!response.ok) throw new Error('Impossible de charger les idées supprimées.');
+        const ideas = (await response.json()) as ProfileIdea[];
+        if (!cancelled) setDeletedIdeas(ideas);
+      } catch {
+        if (!cancelled) setDeletedIdeas([]);
+      } finally {
+        if (!cancelled) setDeletedLoading(false);
+      }
+    }
+
+    void loadDeletedIdeas();
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, currentUserId]);
 
   if (loading) {
     return <main className="min-h-screen bg-white p-8 text-center text-slate-600">Chargement du profil…</main>;
@@ -241,7 +275,7 @@ export default function ProfilePage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d={tab.icon} />
                       </svg>
                       <span className="hidden sm:inline">
-                        {tab.id === 'upvoted' ? 'Mes idées votées' : tab.label}
+                        {tab.id === 'deleted' && isAdmin ? 'Idées supprimées' : tab.label}
                       </span>
                       <span className="sm:hidden">{tab.shortLabel}</span>
                       <span
@@ -249,7 +283,11 @@ export default function ProfilePage() {
                           isActive ? 'bg-ecam-blue text-white' : 'bg-slate-100 text-slate-600'
                         }`}
                       >
-                        {tab.id === 'published' ? myIdeas.length : votedIdeas.length}
+                        {tab.id === 'published'
+                          ? myIdeas.length
+                          : tab.id === 'deleted'
+                            ? deletedIdeas.length
+                            : votedIdeas.length}
                       </span>
                     </button>
                   );
@@ -348,7 +386,6 @@ export default function ProfilePage() {
                 </>
               )}
 
-              {/* Removed: deleted ideas are no longer part of the profile.
               {activeTab === 'deleted' && (
                 <>
                   {deletedLoading && <p className="p-6 text-sm text-slate-500">Chargement…</p>}
@@ -372,7 +409,6 @@ export default function ProfilePage() {
                         initialVotes={idea.scoreUp - idea.scoreDown}
                         initialReactions={{}}
                         status="deleted"
-                        
                         imageUrl={idea.imageUrl ?? undefined}
                       />
                       <ModerationNotice
@@ -386,7 +422,7 @@ export default function ProfilePage() {
                     </div>
                   ))}
                 </>
-              )} */}
+              )}
             </section>
           </div>
         </div>
