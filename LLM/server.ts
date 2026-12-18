@@ -1,7 +1,10 @@
 import express from "express";
 import multer from "multer";
 import { analyserIdee, verifierImage } from "./Filter_LLM.js";
-import { ProfanityChecker } from "profanity-checker-fr";
+import { ProfanityChecker, ProfanityConfig } from "profanity-checker-fr";
+
+// Exceptions aux faux positifs de la liste d'origine (français de Belgique/France).
+ProfanityConfig.addWhiteList(["gourde", "gourdes"]);
 
 const app = express();
 const upload = multer({ storage: multer.memoryStorage() }); // Garde l'image

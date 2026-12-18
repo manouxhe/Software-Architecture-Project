@@ -121,6 +121,49 @@ public class VoteServiceTest {
     }
 
     @Test
+    void voter_75VotesNegatifsNeSupprimePasEncoreIdee() {
+        Idee idee = idee(0, 74);
+        when(ideeRepository.findById(5L)).thenReturn(Optional.of(idee));
+        when(voteRepository.findByIdeeIdAndUtilisateurId(5L, 3L)).thenReturn(Optional.empty());
+
+        ResultatVote res = voteService.voter(5L, utilisateur, -1);
+
+        assertEquals(75, idee.getScoreDown());
+        assertNotEquals(Idee.STATUT_SUPPRIMEE, idee.getStatut());
+        assertEquals(-75, res.score());
+        verify(ideeRepository, never()).save(any(Idee.class));
+    }
+
+    @Test
+    void voter_76emeVoteNegatifSupprimeIdeeEtEnregistreRaison() {
+        Idee idee = idee(0, 75);
+        when(ideeRepository.findById(5L)).thenReturn(Optional.of(idee));
+        when(voteRepository.findByIdeeIdAndUtilisateurId(5L, 3L)).thenReturn(Optional.empty());
+
+        ResultatVote res = voteService.voter(5L, utilisateur, -1);
+
+        assertEquals(76, idee.getScoreDown());
+        assertEquals(Idee.STATUT_SUPPRIMEE, idee.getStatut());
+        assertTrue(idee.getDeleteReason().contains("75"));
+        assertNotNull(idee.getDeleteDate());
+        assertEquals(-76, res.score());
+        assertEquals(-1, res.monVote());
+        verify(ideeRepository).save(idee);
+    }
+
+    @Test
+    void voter_ideeDejaSupprimee_doitRefuserLeVote() {
+        Idee idee = idee(0, 76);
+        idee.setStatut(Idee.STATUT_SUPPRIMEE);
+        when(ideeRepository.findById(5L)).thenReturn(Optional.of(idee));
+
+        assertThrows(RuntimeException.class, () -> voteService.voter(5L, utilisateur, -1));
+
+        verifyNoInteractions(voteRepository);
+        verify(ideeRepository, never()).save(any(Idee.class));
+    }
+
+    @Test
     void mesVotes_listeVide_neDoitPasInterrogerLaBase() {
         assertTrue(voteService.mesVotes(3L, List.of()).isEmpty());
         verifyNoInteractions(voteRepository);

@@ -15,6 +15,7 @@ public record IdeeProfilResponse(
         String imageUrl,
         String deleteReason,
         LocalDateTime deleteDate,
-        String authorPseudo
+        String authorPseudo,
+        Integer monVote
 ) {
 }

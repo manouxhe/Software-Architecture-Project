@@ -17,6 +17,7 @@ type Idee = {
     dateCreation: string;
     scoreUp: number;
     scoreDown: number;
+    monVote?: number | null;
     //{/*auteur: { email: string };*/}
     imageUrl?: string | null;
     reactions?: Record<string, number>;
@@ -85,6 +86,7 @@ export default function Home() {
                         key={idee.id}
                         //{/*username={idee.auteur.email}*/}
                         ideeId={idee.id}
+                        initialMonVote={idee.monVote}
                         initialReactions={{ like: 0, love: 0, light: 0, party: 0, ...idee.reactions }}
                         pubdate={new Date(idee.dateCreation).toLocaleDateString("fr-BE")}
                         academicyear={idee.anneeConcernee ?? "Tous"}

@@ -65,6 +65,7 @@ interface PostProps {
   onDelete?: () => void;
   /** Si fourni, affiche le bouton « Relancer l'idée » */
   onRelaunch?: () => void;
+  onVoteChange?: (ideeId: number, vote: number | null) => void;
 }
 
 export default function PostContainer({
@@ -85,12 +86,15 @@ export default function PostContainer({
   isOwner = false,
   onDelete,
   onRelaunch,
+  onVoteChange,
   ideeId,
   initialMonVote = null,
 
 }: PostProps) {
   // Votes
   const [votes, setVotes] = useState(initialVotes);
+  const [votePending, setVotePending] = useState(false);
+  const [voteError, setVoteError] = useState<string | null>(null);
   const [uservote, setUservote] = useState<"up" | "down" | null>(
       initialMonVote === 1 ? "up" : initialMonVote === -1 ? "down" : null
   );
@@ -118,6 +122,7 @@ export default function PostContainer({
     setEditionCategorie(false);
   };
   const vote = async (direction: "up" | "down") => {
+    if (votePending) return;
     const value = direction === "up" ? 1 : -1;
 
     // Sans id (données fictives) : ancien comportement local
@@ -133,17 +138,28 @@ export default function PostContainer({
       return;
     }
 
-    const res = await fetch(`/api/idees/${ideeId}/votes`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ valeur: value }),
-    });
-    if (!res.ok) return;
+    setVotePending(true);
+    setVoteError(null);
+    try {
+      const res = await fetch(`/api/idees/${ideeId}/votes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ valeur: value }),
+      });
+      if (!res.ok) {
+        throw new Error((await res.text()) || "Votre vote n’a pas pu être enregistré.");
+      }
 
-    // Le backend renvoie le score à jour et mon vote : { score: 5, monVote: 1 }
-    const resultat: { score: number; monVote: number | null } = await res.json();
-    setVotes(resultat.score);
-    setUservote(resultat.monVote === 1 ? "up" : resultat.monVote === -1 ? "down" : null);
+      // Le backend renvoie le score à jour et mon vote : { score: 5, monVote: 1 }
+      const resultat: { score: number; monVote: number | null } = await res.json();
+      setVotes(resultat.score);
+      setUservote(resultat.monVote === 1 ? "up" : resultat.monVote === -1 ? "down" : null);
+      onVoteChange?.(ideeId, resultat.monVote);
+    } catch (error) {
+      setVoteError(error instanceof Error ? error.message : "Votre vote n’a pas pu être enregistré.");
+    } finally {
+      setVotePending(false);
+    }
   };
 
 
@@ -209,6 +225,7 @@ export default function PostContainer({
           <button
             type="button"
             onClick={() => vote("up")}
+            disabled={votePending}
             aria-label="Voter pour"
             aria-pressed={uservote === "up"}
             className={`p-1 rounded-lg transition-colors cursor-pointer ${
@@ -248,6 +265,7 @@ export default function PostContainer({
           <button
             type="button"
             onClick={() => vote("down")}
+            disabled={votePending}
             aria-label="Voter contre"
             aria-pressed={uservote === "down"}
             className={`p-1 rounded-lg transition-colors cursor-pointer ${
@@ -271,6 +289,11 @@ export default function PostContainer({
               />
             </svg>
           </button>
+          {voteError && (
+            <span role="alert" className="max-w-20 text-center text-[10px] leading-tight text-red-600">
+              Vote non enregistré
+            </span>
+          )}
         </div>
 
         {/* Colonne principale */}

@@ -1,5 +1,6 @@
 package com.ecam.clickup.services;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,9 @@ import com.ecam.clickup.repositories.VoteRepository;
 @Service
 public class VoteService {
 
+    // Modifier cette valeur pour changer le seuil de suppression automatique.
+    private static final int SEUIL_SUPPRESSION_VOTES_NEGATIFS = 75;
+
     private final VoteRepository voteRepository;
     private final IdeeRepository ideeRepository;
 
@@ -34,6 +38,10 @@ public class VoteService {
         }
         Idee idee = ideeRepository.findById(ideeId)
                 .orElseThrow(() -> new RuntimeException("Idée introuvable."));
+
+        if (Idee.STATUT_SUPPRIMEE.equals(idee.getStatut())) {
+            throw new RuntimeException("Cette idée a déjà été supprimée.");
+        }
 
         Optional<Vote> existant = voteRepository.findByIdeeIdAndUtilisateurId(ideeId, utilisateur.getId());
         Integer monVote;
@@ -60,7 +68,18 @@ public class VoteService {
             monVote = valeur;
         }
 
+        supprimerAutomatiquementSiSeuilAtteint(idee);
         return new ResultatVote(idee.getScoreUp() - idee.getScoreDown(), monVote);
+    }
+
+    private void supprimerAutomatiquementSiSeuilAtteint(Idee idee) {
+        if (idee.getScoreDown() > SEUIL_SUPPRESSION_VOTES_NEGATIFS) {
+            idee.setStatut(Idee.STATUT_SUPPRIMEE);
+            idee.setDeleteReason("Supprimée automatiquement après plus de "
+                    + SEUIL_SUPPRESSION_VOTES_NEGATIFS + " votes négatifs.");
+            idee.setDeleteDate(LocalDateTime.now());
+            ideeRepository.save(idee);
+        }
     }
 
     // Met à jour le compteur dénormalisé de l'idée (scoreUp ou scoreDown)

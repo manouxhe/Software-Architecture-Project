@@ -234,7 +234,13 @@ public class IdeeService {
     }
 
     public List<Idee> findByAuteurId(Long auteurId) {
-        return ideeRepository.findActiveByAuthor(auteurId);
+        List<Idee> idees = ideeRepository.findActiveByAuthor(auteurId);
+        List<Long> ids = idees.stream().map(Idee::getId).toList();
+        Map<Long, Integer> votes = voteService.mesVotes(auteurId, ids);
+        for (Idee idee : idees) {
+            idee.setMonVote(votes.get(idee.getId()));
+        }
+        return idees;
     }
 
     private void verifierAdmin(Long userId) {

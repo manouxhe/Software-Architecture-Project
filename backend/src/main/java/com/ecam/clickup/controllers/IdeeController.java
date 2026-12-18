@@ -73,7 +73,8 @@ public class IdeeController {
                         : "/api/images/" + idee.getId(),
                 idee.getDeleteReason(),
                 idee.getDeleteDate(),
-                idee.getAuteur() != null ? idee.getAuteur().getPseudo() : null);
+                idee.getAuteur() != null ? idee.getAuteur().getPseudo() : null,
+                idee.getMonVote());
     }
 
     @PostMapping
