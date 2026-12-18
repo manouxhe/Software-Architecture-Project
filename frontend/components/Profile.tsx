@@ -195,8 +195,8 @@ export default function Profile({
                 <option value="BA1">BA1 (Sciences industrielles)</option>
                 <option value="BA2">BA2 (Sciences industrielles)</option>
                 <option value="BA3">BA3 (Sciences industrielles)</option>
-                <option value="MA1">MA1 (Ingénierie informatique)</option>
-                <option value="MA2">MA2 (Ingénierie informatique)</option>
+                <option value="MA1">MA1 (Sciences industrielles)</option>
+                <option value="MA2">MA2 (Sciences industrielles)</option>
               </select>
             </div>
 
